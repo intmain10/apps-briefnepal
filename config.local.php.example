@@ -48,3 +48,16 @@ define('DB_PASS', 'YOUR-DB-PASSWORD-HERE');  // your database password
  *     Treat the secret like a password.                                       */
 // define('GOOGLE_CLIENT_ID', 'xxxxxxxx.apps.googleusercontent.com');
 // define('GOOGLE_CLIENT_SECRET', 'GOCSPX-xxxxxxxx');
+
+/* --- Google People API for Cardly 2.0 ("Save to Google Contacts").
+ *     1. Enable the "Google People API" in Google Cloud Console.
+ *     2. Add this Authorized redirect URI to your Web application OAuth client:
+ *          https://cardly.briefnepal.com/api/google-contacts.php
+ *     3. Scope requested at runtime (minimum required):
+ *          https://www.googleapis.com/auth/contacts
+ *     If you use the same Google Cloud OAuth client as Sign-In above, you can
+ *     leave GOOGLE_CONTACTS_CLIENT_ID / SECRET commented out and Cardly will
+ *     automatically reuse GOOGLE_CLIENT_ID / SECRET with separate consent!
+ *     Or set dedicated credentials below:                                    */
+// define('GOOGLE_CONTACTS_CLIENT_ID', 'xxxxxxxx.apps.googleusercontent.com');
+// define('GOOGLE_CONTACTS_CLIENT_SECRET', 'GOCSPX-xxxxxxxx');

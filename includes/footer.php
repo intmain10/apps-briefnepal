@@ -119,6 +119,13 @@ $bare = !empty($page['bare']);
 <?php if (!empty($page['load_lib'])): ?>
 <script src="<?= eattr(url('assets/js/lib.js?v=' . OMNITOOLS_VERSION)) ?>" defer></script>
 <?php endif; ?>
+<?php if (!empty($page['load_dimensions'])): ?>
+<script src="<?= eattr(url('assets/js/cardly-dimensions.js?v=' . OMNITOOLS_VERSION)) ?>" defer></script>
+<script src="<?= eattr(url('assets/js/cardly-export.js?v=' . OMNITOOLS_VERSION)) ?>" defer></script>
+<?php endif; ?>
+<?php if (!empty($page['extra_js']) && is_array($page['extra_js'])): foreach ($page['extra_js'] as $ejs): ?>
+<script src="<?= eattr(url('assets/js/' . $ejs . '?v=' . OMNITOOLS_VERSION)) ?>" defer></script>
+<?php endforeach; endif; ?>
 <?php if (!empty($page['cardly_js'])): ?>
 <script src="<?= eattr(url('assets/js/' . $page['cardly_js'] . '?v=' . OMNITOOLS_VERSION)) ?>" defer></script>
 <?php endif; ?>

@@ -24,7 +24,8 @@ if (is_file(__DIR__ . '/config.local.php')) {
 /* -------------------------------------------------------------------------
  * Environment
  * ---------------------------------------------------------------------- */
-define('OMNITOOLS_VERSION', '1.25.0');
+define('OMNITOOLS_VERSION', '2.0.0');
+define('CARDLY_VERSION', '2.0.0');
 
 // Toggle to false on production to hide detailed PHP errors.
 if (!defined('DEBUG_MODE')) define('DEBUG_MODE', false);
@@ -62,6 +63,13 @@ if (!defined('INDEXNOW_KEY')) define('INDEXNOW_KEY', getenv('INDEXNOW_KEY') ?: '
 if (!defined('PH_POST_ID')) define('PH_POST_ID', getenv('PH_POST_ID') ?: '1226773');
 if (!defined('PH_API_KEY')) define('PH_API_KEY', getenv('PH_API_KEY') ?: '');
 if (!defined('PH_API_SECRET')) define('PH_API_SECRET', getenv('PH_API_SECRET') ?: '');
+
+// Google OAuth 2.0 — Sign-In ("Continue with Google") and Google People API
+// ("Save to Google Contacts"). Secrets belong in config.local.php or env vars.
+if (!defined('GOOGLE_CLIENT_ID')) define('GOOGLE_CLIENT_ID', getenv('GOOGLE_CLIENT_ID') ?: '');
+if (!defined('GOOGLE_CLIENT_SECRET')) define('GOOGLE_CLIENT_SECRET', getenv('GOOGLE_CLIENT_SECRET') ?: '');
+if (!defined('GOOGLE_CONTACTS_CLIENT_ID')) define('GOOGLE_CONTACTS_CLIENT_ID', getenv('GOOGLE_CONTACTS_CLIENT_ID') ?: '');
+if (!defined('GOOGLE_CONTACTS_CLIENT_SECRET')) define('GOOGLE_CONTACTS_CLIENT_SECRET', getenv('GOOGLE_CONTACTS_CLIENT_SECRET') ?: '');
 define('SITE_EMAIL', 'hello@briefnepal.com');
 define('SITE_LOCALE', 'en_US');
 define('SITE_AUTHOR', 'Toolzy Team');

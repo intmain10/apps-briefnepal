@@ -21,9 +21,12 @@ if (cardly_is_host()):
     <div class="navbar__actions">
       <a href="<?= eattr(cardly_link('blog')) ?>" class="navbar__link navbar__link--extra">Blog</a>
       <a href="<?= eattr(cardly_link('about')) ?>" class="navbar__link navbar__link--extra">About</a>
-      <?php if ($cAccounts && $cUser): ?>
+      <?php if ($cAccounts && $cUser):
+        $cPendingEx = function_exists('cardly_pending_exchange_count') ? cardly_pending_exchange_count((int) $cUser['id']) : 0;
+      ?>
         <a href="<?= eattr(cardly_link('dashboard')) ?>" class="navbar__link">My cards</a>
-        <a href="<?= eattr(cardly_link('logout')) ?>" class="navbar__link">Sign out</a>
+        <a href="<?= eattr(cardly_link('contacts')) ?>" class="navbar__link">Contacts<?php if ($cPendingEx > 0): ?> <span class="c2-ws-badge"><?= (int) $cPendingEx ?></span><?php endif; ?></a>
+        <a href="<?= eattr(cardly_link('logout')) ?>" class="navbar__link navbar__link--extra">Sign out</a>
       <?php elseif ($cAccounts): ?>
         <a href="<?= eattr(cardly_link('login')) ?>" class="navbar__link">Sign in</a>
       <?php endif; ?>

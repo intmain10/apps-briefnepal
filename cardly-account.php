@@ -8,13 +8,14 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/cardly_google.php';
+require_once __DIR__ . '/includes/cardly_contacts.php';
 
 $do = preg_replace('/[^a-z]/', '', (string) ($_GET['do'] ?? 'login'));
 $isPost = ($_SERVER['REQUEST_METHOD'] === 'POST');
 
 /* Only allow redirecting back to a local Cardly path (no open redirects). */
 $rawNext = (string) ($_GET['next'] ?? $_POST['next'] ?? '');
-$next = (preg_match('~^/cardly(/[a-z0-9/_-]*)?$~', $rawNext) && strpos($rawNext, '//') === false)
+$next = (preg_match('~^/(?:cardly(?:/[a-z0-9/_-]*)?|contacts|dashboard|new)(?:\?[a-z0-9_=&-]+)?$~', $rawNext) && strpos($rawNext, '//') === false)
     ? $rawNext : '';
 
 function cardly_flash(string $msg): void
@@ -225,10 +226,16 @@ require __DIR__ . '/includes/header.php';
 
 <?php elseif ($do === 'dashboard'):
     $cards = cardly_cards_for_user((int) $user['id']);
-    $verified = (int) $user['email_verified'] === 1; ?>
+    $verified = (int) $user['email_verified'] === 1;
+    $pendingEx = cardly_pending_exchange_count((int) $user['id']); ?>
   <div class="cardly-dash">
     <div class="cardly-dash__head">
       <div>
+        <nav class="c2-ws-nav" aria-label="Cardly workspace">
+          <a class="c2-ws-tab is-active" href="<?= eattr(cardly_link('dashboard')) ?>" aria-current="page">My Cards</a>
+          <a class="c2-ws-tab" href="<?= eattr(cardly_link('contacts')) ?>">Contacts<?php if ($pendingEx > 0): ?> <span class="c2-ws-badge"><?= (int) $pendingEx ?></span><?php endif; ?></a>
+          <a class="c2-ws-tab" href="<?= eattr(cardly_link('discover')) ?>">Discover</a>
+        </nav>
         <h1>Your cards</h1>
         <p class="muted">Signed in as <strong><?= e($user['email']) ?></strong>
           <?php if ($verified): ?><span class="cardly-badge cardly-badge--ok">✓ Verified</span>
@@ -236,6 +243,7 @@ require __DIR__ . '/includes/header.php';
         </p>
       </div>
       <div class="cardly-dash__actions">
+        <a class="btn btn--ghost" href="<?= eattr(cardly_link('contacts')) ?>">My Contacts</a>
         <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>">+ New card</a>
         <a class="btn btn--ghost" href="<?= eattr(cardly_link('logout')) ?>">Sign out</a>
       </div>

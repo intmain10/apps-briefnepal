@@ -1,6 +1,6 @@
 /* Cardly service worker — minimal offline shell + runtime caching.
    Scope: served from the site root (cardly.briefnepal.com). */
-const CACHE = 'toolzy-cardly-v2';
+const CACHE = 'toolzy-cardly-v3';
 const PRECACHE = [
   '/',
   '/about',
@@ -32,12 +32,18 @@ self.addEventListener('fetch', (e) => {
   if (url.pathname.startsWith('/api/')) return;     // always hit the network for the API
 
   // Navigations: network-first, fall back to cached shell when offline.
+  // Never cache private/authenticated pages or no-store responses.
   if (req.mode === 'navigate') {
+    const isPrivateRoute = /^\/(dashboard|contacts|login|signup|logout|forgot|reset|verify|new)\b|\/(edit|contact)\/?$/.test(url.pathname);
+    if (isPrivateRoute) return;
     e.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          const cc = (res.headers.get('Cache-Control') || '').toLowerCase();
+          if (res.ok && !cc.includes('private') && !cc.includes('no-store')) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(req, copy));
+          }
           return res;
         })
         .catch(() => caches.match(req).then((r) => r || caches.match('/')))

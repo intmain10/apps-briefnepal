@@ -46,9 +46,9 @@ require __DIR__ . '/includes/header.php';
       <img class="cardly-logo cardly-logo--light" src="<?= eattr(url('assets/images/cardly-wordmark-light.png?v=' . OMNITOOLS_VERSION)) ?>" alt="Cardly" width="220" height="53">
       <img class="cardly-logo cardly-logo--dark" src="<?= eattr(url('assets/images/cardly-wordmark-dark.png?v=' . OMNITOOLS_VERSION)) ?>" alt="Cardly" width="220" height="53">
     </div>
-    <span class="hero__badge"><svg class="ico-spark" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z"/></svg> New on <?= e(SITE_NAME) ?></span>
-    <h1>Your whole world,<br><span class="grad">one smart link.</span></h1>
-    <p class="cardly-hero__sub">Create a beautiful digital business card in minutes. Share one link everywhere, Instagram, LinkedIn, X, WhatsApp, resumes and email signatures.</p>
+    <span class="hero__badge"><svg class="ico-spark" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z"/></svg> Cardly 2.0 · Multi-Dimensional Identity</span>
+    <h1>One Identity.<br><span class="grad">Multiple Dimensions.</span></h1>
+    <p class="cardly-hero__sub">Seamless Connections. Display your digital identity across 6 tailored card dimensions — including an interactive 3D dual-sided card — and save contacts to Phone, Google Contacts, or Cardly in one tap.</p>
     <div class="btn-row" style="justify-content:center;margin-top:26px">
       <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>" style="font-size:17px;padding:14px 28px"><?= $cardlyUser ? 'Create my card' : 'Create my free card' ?></a>
       <a class="btn btn--ghost" href="<?= eattr($liveUrl) ?>">See a live card →</a>
@@ -152,12 +152,12 @@ require __DIR__ . '/includes/header.php';
   <div class="cardly-features">
     <?php
     $feats = [
-        ['Save Contact (VCF)', 'One tap adds you to their phone contacts.'],
-        ['Dynamic QR Code', 'Show your card in person, instant scan.'],
-        ['All your socials', 'Instagram, LinkedIn, X, GitHub, YouTube, Spotify & more.'],
-        ['Portfolio & gallery', 'Show your work with an image gallery.'],
-        ['Contact & WhatsApp', 'Phone, email, WhatsApp, website and map.'],
-        ['Skills & links', 'Highlight skills and add custom buttons.'],
+        ['6 Cardly Dimensions', 'Classic 16:10, Square 1:1, Portrait 4:5, Mobile 9:16, Landscape 16:9 & Dual-Sided 3D.'],
+        ['Smart Save to Contacts', 'Platform-aware saving to Apple Contacts, Android, Google Contacts & Cardly Contacts.'],
+        ['Dual-Sided 3D Card', 'Tactile interactive front & back business card with touch, keyboard & reduced-motion support.'],
+        ['HD Multi-Format Export', 'Export print-ready PDF, PNG, JPEG & crisp Vector SVG with scannable QR codes.'],
+        ['Cardly Contacts CRM', 'Organize saved profiles with custom groups, private notes, favorites & mutual card exchange.'],
+        ['Privacy & Analytics', 'Granular section controls, search indexing opt-in & privacy-first performance metrics.'],
     ];
     foreach ($feats as $f): ?>
       <div class="cardly-feature"><h3><?= e($f[0]) ?></h3><p><?= e($f[1]) ?></p></div>

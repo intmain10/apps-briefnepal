@@ -20,6 +20,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/functions.php';
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/cardly_og.php';
+require_once __DIR__ . '/cardly_dimensions.php';
 
 /** DDL for the Cardly cards table (created on demand when a DB is connected). */
 const CARDLY_TABLE_SQL = <<<SQL
@@ -61,6 +62,99 @@ CREATE TABLE IF NOT EXISTS cardly_users (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL;
 
+/** DDL for Cardly 2.0 Contacts, Groups, Exchanges, OAuth Tokens & Analytics. */
+const CARDLY_CONTACTS_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_contacts (
+  id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id       INT UNSIGNED NOT NULL,
+  card_slug     VARCHAR(30)  NOT NULL,
+  is_favorite   TINYINT(1)   NOT NULL DEFAULT 0,
+  private_notes TEXT         NULL,
+  met_context   VARCHAR(160) NULL,
+  created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_user_card (user_id, card_slug),
+  KEY idx_user_created (user_id, created_at),
+  KEY idx_user_fav (user_id, is_favorite),
+  KEY idx_card_slug (card_slug)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
+const CARDLY_CONTACT_GROUPS_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_contact_groups (
+  id         INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED NOT NULL,
+  name       VARCHAR(60)  NOT NULL,
+  color      VARCHAR(16)  NOT NULL DEFAULT '#2563eb',
+  created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_user_group (user_id, name),
+  KEY idx_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
+const CARDLY_CONTACT_GROUP_MEMBERS_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_contact_group_members (
+  contact_id INT UNSIGNED NOT NULL,
+  group_id   INT UNSIGNED NOT NULL,
+  PRIMARY KEY (contact_id, group_id),
+  KEY idx_group (group_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
+const CARDLY_EXCHANGES_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_exchanges (
+  id                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  sender_user_id      INT UNSIGNED NOT NULL,
+  sender_card_slug    VARCHAR(30)  NOT NULL,
+  recipient_user_id   INT UNSIGNED NOT NULL,
+  recipient_card_slug VARCHAR(30)  NOT NULL,
+  message             VARCHAR(280) NULL,
+  status              ENUM('pending','accepted','declined') NOT NULL DEFAULT 'pending',
+  created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_recipient (recipient_user_id, status, created_at),
+  KEY idx_sender (sender_user_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
+const CARDLY_GOOGLE_TOKENS_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_google_tokens (
+  id                INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id           INT UNSIGNED NULL,
+  session_key       CHAR(64)     NOT NULL,
+  account_hash      CHAR(64)     NULL,
+  access_token_enc  TEXT         NOT NULL,
+  refresh_token_enc TEXT         NULL,
+  scope             VARCHAR(255) NOT NULL,
+  expires_at        DATETIME     NOT NULL,
+  saved_slugs_json  TEXT         NULL,
+  created_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_session (session_key),
+  KEY idx_user (user_id),
+  KEY idx_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
+const CARDLY_ANALYTICS_SQL = <<<SQL
+CREATE TABLE IF NOT EXISTS cardly_analytics_events (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  card_slug  VARCHAR(30)     NOT NULL,
+  event_type VARCHAR(32)     NOT NULL,
+  event_sub  VARCHAR(48)     NOT NULL DEFAULT '',
+  event_date DATE            NOT NULL,
+  hits       INT UNSIGNED    NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_daily_metric (card_slug, event_type, event_sub, event_date),
+  KEY idx_slug_date (card_slug, event_date),
+  KEY idx_date_type (event_date, event_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+SQL;
+
 /** Curated card themes (the "templates"). accent = [from, to] gradient. */
 function cardly_templates(): array
 {
@@ -92,7 +186,8 @@ function cardly_template(string $key): array
 function cardly_reserved(): array
 {
     return ['new', 'edit', 'api', 'assets', 'admin', 'login', 'logout', 'card',
-        'cards', 'vcf', 'qr', 'about', 'contact', 'privacy', 'terms', 'help',
+        'cards', 'vcf', 'qr', 'about', 'contact', 'contacts', 'exchanges',
+        'google-contacts', 'export', 'dimensions', 'privacy', 'terms', 'help',
         'templates', 'pricing', 'app', 'apps', 'www', 'cardly',
         'signup', 'signin', 'register', 'dashboard', 'verify', 'forgot',
         'reset', 'account', 'accounts', 'settings', 'me', 'profile',
@@ -192,6 +287,13 @@ function cardly_db(): ?Database
             $pdo = $db->pdo();
             $pdo->exec(CARDLY_TABLE_SQL);
             $pdo->exec(CARDLY_USERS_SQL);
+            $pdo->exec(CARDLY_LAYOUTS_SQL);
+            $pdo->exec(CARDLY_CONTACTS_SQL);
+            $pdo->exec(CARDLY_CONTACT_GROUPS_SQL);
+            $pdo->exec(CARDLY_CONTACT_GROUP_MEMBERS_SQL);
+            $pdo->exec(CARDLY_EXCHANGES_SQL);
+            $pdo->exec(CARDLY_GOOGLE_TOKENS_SQL);
+            $pdo->exec(CARDLY_ANALYTICS_SQL);
             // Auto-add user_id to a pre-existing cards table (migration).
             try {
                 $pdo->query('SELECT user_id FROM cardly_cards LIMIT 1');
@@ -543,7 +645,7 @@ function cardly_is_shared(array $card): bool
     return !(array_key_exists('shared', $card) && $card['shared'] === false);
 }
 
-/** Permanently delete a card: DB row, JSON file, and media folder. */
+/** Permanently delete a card: DB row, layouts, analytics, JSON file, and media folder. */
 function cardly_delete(string $slug): bool
 {
     if (!cardly_slug_valid($slug)) {
@@ -552,8 +654,13 @@ function cardly_delete(string $slug): bool
     $db = cardly_db();
     if ($db) {
         $db->execute('DELETE FROM cardly_cards WHERE slug = ?', [$slug]);
+        $db->execute('DELETE FROM cardly_card_layouts WHERE card_slug = ?', [$slug]);
+        $db->execute('DELETE FROM cardly_analytics_events WHERE card_slug = ?', [$slug]);
     }
     @unlink(cardly_data_path($slug));
+    @unlink(cardly_layout_path($slug));
+    @unlink(cardly_draft_path($slug));
+    @unlink(UPLOADS_PATH . '/cardly/analytics/' . $slug . '.json');
     $dir = UPLOADS_PATH . '/cardly/media/' . $slug;
     if (is_dir($dir)) {
         foreach (glob($dir . '/*') ?: [] as $f) {
@@ -576,10 +683,74 @@ function cardly_hash_token(string $token): string
     return hash('sha256', $token . APP_SECRET);
 }
 
-/** Strip sensitive fields for public output. */
-function cardly_public(array $card): array
+/**
+ * Enrich & normalize a card's shared profile fields so legacy v1 cards and v2
+ * cards share one consistent single-source-of-truth contract across all
+ * dimensions, exports, and contact integrations.
+ */
+function cardly_enrich_profile(array $card, string $slug = ''): array
 {
-    unset($card['tokenHash'], $card['ownerEmail']); // never sent to a browser
+    $slug = $slug !== '' ? $slug : (string) ($card['slug'] ?? '');
+    if ($slug !== '') {
+        $card['slug'] = $slug;
+    }
+    [$parsedRole, $parsedCompany] = cardly_role_company((string) ($card['tagline'] ?? ''));
+    $designation = trim((string) ($card['designation'] ?? ''));
+    $company     = trim((string) ($card['company'] ?? ''));
+    if ($designation === '' && $parsedRole !== '') {
+        $designation = $parsedRole;
+    }
+    if ($company === '' && $parsedCompany !== '') {
+        $company = $parsedCompany;
+    }
+    // Keep tagline harmonized if owner filled designation/company without legacy tagline.
+    if (trim((string) ($card['tagline'] ?? '')) === '' && ($designation !== '' || $company !== '')) {
+        $card['tagline'] = $designation !== '' && $company !== ''
+            ? ($designation . ' @ ' . $company)
+            : ($designation ?: $company);
+    }
+    $card['designation'] = $designation;
+    $card['company']     = $company;
+    $card['logo']        = (string) ($card['logo'] ?? '');
+    $card['portfolio']   = (string) ($card['portfolio'] ?? '');
+    if (!isset($card['contact']) || !is_array($card['contact'])) {
+        $card['contact'] = [];
+    }
+    $card['contact'] = array_merge([
+        'phone'    => '',
+        'phone2'   => '',
+        'email'    => '',
+        'whatsapp' => '',
+        'website'  => '',
+        'address'  => '',
+    ], $card['contact']);
+
+    // Compute real account verification status (email_verified === 1) if owned.
+    $verified = !empty($card['verified']);
+    if (!$verified && !empty($card['userId'])) {
+        $db = cardly_db();
+        if ($db) {
+            try {
+                $u = $db->selectOne('SELECT email_verified FROM cardly_users WHERE id = ? LIMIT 1', [(int) $card['userId']]);
+                if ($u && (int) ($u['email_verified'] ?? 0) === 1) {
+                    $verified = true;
+                }
+            } catch (Throwable $e) {
+            }
+        }
+    }
+    $card['verified']    = $verified;
+    $card['memberBadge'] = true;
+    $card['cardUrl']     = $slug !== '' ? cardly_link($slug) : '';
+    $card['qrUrl']       = $slug !== '' ? (cardly_link($slug) . '?src=qr') : '';
+    return $card;
+}
+
+/** Strip sensitive fields for public output and normalize profile schema. */
+function cardly_public(array $card, string $slug = ''): array
+{
+    $card = cardly_enrich_profile($card, $slug);
+    unset($card['tokenHash'], $card['ownerEmail'], $card['userId']); // never sent to a browser
     return $card;
 }
 
@@ -618,14 +789,14 @@ function cardly_blank(string $template = 'default'): array
         // and search listing is a separate opt-in on top of that.
         'shared' => false,
         'discoverable' => false,
-        'name' => '', 'tagline' => '', 'about' => '',
-        'photo' => '', 'cover' => '',
-        'contact' => ['phone' => '', 'email' => '', 'whatsapp' => '', 'website' => '', 'address' => ''],
+        'name' => '', 'designation' => '', 'company' => '', 'tagline' => '', 'about' => '',
+        'photo' => '', 'cover' => '', 'logo' => '', 'portfolio' => '',
+        'contact' => ['phone' => '', 'phone2' => '', 'email' => '', 'whatsapp' => '', 'website' => '', 'address' => ''],
         'socials' => ['instagram' => '', 'linkedin' => '', 'x' => '', 'facebook' => '', 'github' => '', 'youtube' => '', 'spotify' => ''],
         'skills' => [],
         'links' => [],
         'gallery' => [],
-        'sections' => ['about' => true, 'contact' => true, 'socials' => true, 'skills' => true, 'links' => true, 'gallery' => true, 'map' => true, 'qr' => true],
+        'sections' => ['about' => true, 'contact' => true, 'socials' => true, 'skills' => true, 'links' => true, 'portfolio' => true, 'gallery' => true, 'map' => true, 'qr' => true],
     ];
 }
 
@@ -763,9 +934,11 @@ function cardly_icon_svg(string $key): string
 }
 
 /** Build a rich vCard (VCF 3.0) from a card — embedded photo, proper name
- *  fields, labeled phones/socials, note, and RFC-compliant line folding. */
+ *  fields, company (ORG), job title (TITLE), primary + secondary phones,
+ *  website, portfolio, labeled socials, note, and RFC-compliant line folding. */
 function cardly_vcf(array $card): string
 {
+    $card = cardly_enrich_profile($card, (string) ($card['slug'] ?? ''));
     $name = trim($card['name'] ?? '') ?: 'Contact';
     // Only export what the owner shows on the card: a hidden section must not
     // leak through the downloaded contact file.
@@ -775,29 +948,43 @@ function cardly_vcf(array $card): string
     $cardUrl = cardly_link($card['slug'] ?? '');
 
     // Split the display name into given/family for a proper N field.
-    $parts  = preg_split('/\s+/', $name);
+    $parts  = preg_split('/\s+/', $name) ?: [$name];
     $given  = $parts[0] ?? $name;
     $family = count($parts) > 1 ? implode(' ', array_slice($parts, 1)) : '';
+
+    $title   = trim((string) ($card['designation'] ?: ($card['tagline'] ?? '')));
+    $company = trim((string) ($card['company'] ?? ''));
 
     $L = [];
     $L[] = 'BEGIN:VCARD';
     $L[] = 'VERSION:3.0';
     $L[] = 'N:' . cardly_vcf_esc($family) . ';' . cardly_vcf_esc($given) . ';;;';
     $L[] = 'FN:' . cardly_vcf_esc($name);
-    if (!empty($card['tagline'])) {
-        $L[] = 'TITLE:' . cardly_vcf_esc($card['tagline']);
+    if ($company !== '') {
+        $L[] = 'ORG:' . cardly_vcf_esc($company);
     }
-    if (!empty($c['phone']))   $L[] = 'TEL;TYPE=CELL,VOICE:' . cardly_vcf_esc($c['phone']);
+    if ($title !== '') {
+        $L[] = 'TITLE:' . cardly_vcf_esc($title);
+    }
+    if (!empty($c['phone']))   $L[] = 'TEL;TYPE=CELL,VOICE,PREF:' . cardly_vcf_esc($c['phone']);
+    if (!empty($c['phone2']))  $L[] = 'TEL;TYPE=WORK,VOICE:' . cardly_vcf_esc($c['phone2']);
     if (!empty($c['email']))   $L[] = 'EMAIL;TYPE=INTERNET,PREF:' . cardly_vcf_esc($c['email']);
     if (!empty($c['website'])) $L[] = 'URL:' . $c['website'];
     if (!empty($c['address'])) $L[] = 'ADR;TYPE=WORK:;;' . cardly_vcf_esc($c['address']) . ';;;;';
 
-    // Item-grouped entries get a friendly label in iOS/macOS Contacts.
+    // Item-grouped entries get a friendly label in iOS/macOS/Android Contacts.
     $item = 1;
     if (!empty($c['whatsapp'])) {
         $wa = preg_replace('/[^0-9+]/', '', $c['whatsapp']);
-        $L[] = "item{$item}.TEL;TYPE=CELL:" . cardly_vcf_esc($wa);
-        $L[] = "item{$item}.X-ABLabel:WhatsApp";
+        if ($wa !== '' && $wa !== preg_replace('/[^0-9+]/', '', (string) ($c['phone'] ?? ''))) {
+            $L[] = "item{$item}.TEL;TYPE=CELL:" . cardly_vcf_esc($wa);
+            $L[] = "item{$item}.X-ABLabel:WhatsApp";
+            $item++;
+        }
+    }
+    if ($shows('portfolio') && !empty($card['portfolio'])) {
+        $L[] = "item{$item}.URL:" . $card['portfolio'];
+        $L[] = "item{$item}.X-ABLabel:Portfolio";
         $item++;
     }
 

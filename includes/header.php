@@ -134,6 +134,9 @@ if (!empty($breadcrumb)) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="<?= eattr(url('assets/css/cardly.css?v=' . OMNITOOLS_VERSION)) ?>">
+<?php if (!empty($page['load_dimensions'])): ?>
+<link rel="stylesheet" href="<?= eattr(url('assets/css/cardly-dimensions.css?v=' . OMNITOOLS_VERSION)) ?>">
+<?php endif; ?>
 <?php endif; ?>
 
 <?php foreach ($jsonldBlocks as $block): ?>

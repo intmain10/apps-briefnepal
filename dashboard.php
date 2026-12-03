@@ -171,6 +171,28 @@ header('X-Robots-Tag: noindex, nofollow');
       </div>
     </div>
 
+    <?php $c2Stats = cardly_platform_analytics($days); $c2t = $c2Stats['totals']; ?>
+    <div class="panel">
+      <h2>Cardly 2.0 Engagement <span class="muted" style="font-weight:400">· Attempted vs Confirmed Saves · Zero PII</span></h2>
+      <div class="tiles" style="margin-bottom:14px">
+        <div class="tile cardly"><b><?= number_format($c2t['impressions']) ?></b><span>Card Impressions</span></div>
+        <div class="tile"><b><?= number_format($c2t['qr_scans']) ?></b><span>QR Scans</span></div>
+        <div class="tile"><b><?= number_format($c2t['save_attempts']) ?></b><span>Save Attempts</span></div>
+        <div class="tile apps"><b><?= number_format($c2t['save_confirmed']) ?></b><span>Confirmed Saves</span></div>
+        <div class="tile"><b><?= number_format($c2t['vcf_downloads']) ?></b><span>VCF Downloads</span></div>
+        <div class="tile"><b><?= number_format($c2t['exports']) ?></b><span>Card Exports</span></div>
+        <div class="tile"><b><?= number_format($c2t['shares']) ?></b><span>Shares</span></div>
+        <div class="tile"><b><?= number_format($c2t['social_clicks']) ?></b><span>Link Clicks</span></div>
+      </div>
+      <?php if (!empty($c2Stats['dimensions'])): ?>
+      <table>
+        <?php foreach ($c2Stats['dimensions'] as $dimKey => $cnt): ?>
+          <tr><td>Dimension · <?= htmlspecialchars($dimKey) ?></td><td class="n"><?= number_format($cnt) ?></td></tr>
+        <?php endforeach; ?>
+      </table>
+      <?php endif; ?>
+    </div>
+
     <div class="panel">
       <h2>Catalog</h2>
       <div class="tiles" style="margin:0">

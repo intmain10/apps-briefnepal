@@ -20,9 +20,11 @@ if (cardly_is_host()) {
     echo "Disallow: /login\n";
     echo "Disallow: /signup\n";
     echo "Disallow: /dashboard\n";
+    echo "Disallow: /contacts\n";
     echo "Disallow: /forgot\n";
     echo "Disallow: /reset\n";
-    echo "Disallow: /*/edit\n\n";
+    echo "Disallow: /*/edit\n";
+    echo "Disallow: /*/contact\n\n";
     foreach (['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'anthropic-ai', 'PerplexityBot', 'Google-Extended', 'Applebot-Extended', 'CCBot'] as $bot) {
         echo "User-agent: {$bot}\nAllow: /\n\n";
     }

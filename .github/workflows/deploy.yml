@@ -60,6 +60,7 @@ jobs:
             **/.DS_Store
             README.md
             CLAUDE.md
+            CARDLY_V2_IMPLEMENTATION.md
             .gitignore
             database/**
             /uploads/**

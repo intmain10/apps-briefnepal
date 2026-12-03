@@ -1,17 +1,29 @@
-/* Cardly contact preview — reveal contact values, QR, share/copy, save vCard. */
+/* =========================================================================
+   Cardly 2.0 — Contact Preview & Smart Save Hub Controller
+   ========================================================================= */
 (function () {
   'use strict';
   const root = document.querySelector('.cxc');
   if (!root) return;
+
   const D = root.dataset;
   const url = D.cardUrl || location.href;
-  const U = window.OmniUtil || { toast(m) { alert(m); }, copy(t) { navigator.clipboard && navigator.clipboard.writeText(t); } };
+  const qrUrl = D.qrUrl || (url + '?src=qr');
+  const U = window.OmniUtil || {
+    toast(m) { alert(m); },
+    copy(t) { navigator.clipboard && navigator.clipboard.writeText(t); },
+  };
   const $ = id => document.getElementById(id);
 
-  /* ---- Reveal protected contact rows ----
-     Phone/email/WhatsApp are base64-encoded in the markup (both the tap target
-     and the displayed value) so they're absent from the page source. Decode
-     them here so real visitors see and can review the details. */
+  let BOOT = {};
+  try {
+    BOOT = JSON.parse(D.boot || '{}');
+    if (BOOT.contactB64 && BOOT.card) {
+      BOOT.card.contact = Object.assign({}, BOOT.card.contact || {}, JSON.parse(atob(BOOT.contactB64)));
+    }
+  } catch (e) {}
+
+  /* ---- Reveal protected contact rows ---- */
   document.querySelectorAll('[data-cx-to]').forEach(el => {
     try {
       const dest = atob(el.getAttribute('data-cx-to'));
@@ -24,39 +36,30 @@
         val.classList.remove('is-masked');
       }
       el.removeAttribute('data-cx-val');
-    } catch (e) { /* leave the row masked */ }
+    } catch (e) {}
   });
 
-  /* ---- QR (the same code as on the card, so a scan opens the card) ---- */
-  (function () {
-    const box = $('cxcQr');
-    if (box && window.OmniLib && OmniLib.QR) {
-      try { box.appendChild(OmniLib.qrToCanvas(OmniLib.QR.encode(url, 'MEDIUM'), 4, 1, '#0a0a0f', '#ffffff')); }
-      catch (e) {}
-    }
-  })();
-
-  /* ---- Share / copy ---- */
-  $('cxcShare') && $('cxcShare').addEventListener('click', async () => {
-    if (navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) {} }
-    U.copy(url); U.toast('Link copied');
-  });
-  $('cxcCopy') && $('cxcCopy').addEventListener('click', () => { U.copy(url); U.toast('Link copied'); });
-
-  /* ---- Save to Contacts ----
-     iOS parks an `attachment` vCard in Files, which buries the whole point of
-     this page; served inline, Safari hands it straight to Contacts. Android and
-     desktop are happier with the download path, so they keep the default. */
-  const save = $('cxcSave');
-  if (save) {
-    const ua = navigator.userAgent || '';
-    const iOS = /iPad|iPhone|iPod/.test(ua)
-      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (iOS && D.vcf) save.setAttribute('href', D.vcf + '&inline=1');
-    save.addEventListener('click', () => {
-      save.classList.add('is-busy');
-      U.toast('Opening your Contacts app…');
-      setTimeout(() => save.classList.remove('is-busy'), 2500);
-    });
+  /* ---- QR (?src=qr) ---- */
+  const box = $('cxcQr');
+  if (box && window.OmniLib && window.OmniLib.QR) {
+    try {
+      box.innerHTML = '';
+      box.appendChild(window.OmniLib.qrToCanvas(window.OmniLib.QR.encode(qrUrl, 'MEDIUM'), 4, 2, '#0a0a0f', '#ffffff'));
+    } catch (e) {}
   }
+
+  /* ---- Mount Platform-Aware Smart Save Interface ---- */
+  const smartSaveMount = $('cxcSmartSave');
+  if (smartSaveMount && window.CardlySmartSave && BOOT.slug) {
+    window.CardlySmartSave.mount(smartSaveMount, BOOT);
+  }
+
+  /* ---- Share / Copy ---- */
+  $('cxcShare')?.addEventListener('click', async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: document.title, url }); return; } catch (e) {}
+    }
+    U.copy(url);
+  });
+  $('cxcCopy')?.addEventListener('click', () => U.copy(url));
 })();
