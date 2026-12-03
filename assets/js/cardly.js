@@ -765,8 +765,10 @@
         ['logo', 'Company Logo'],
         ['bio', 'Biography'],
         ['contact', 'Contact Details'],
+        ['links', 'Custom Links'],
         ['socials', 'Social Icons'],
         ['skills', 'Skill Tags'],
+        ['gallery', 'Photo Gallery'],
         ['portfolio', 'Portfolio'],
       ];
 

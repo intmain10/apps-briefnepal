@@ -152,6 +152,18 @@ function cardly_font_presets(): array
  */
 function cardly_default_dimension_config(string $dim): array
 {
+    $allVisible = [
+        'qr'        => true,
+        'bio'       => true,
+        'socials'   => true,
+        'contact'   => true,
+        'links'     => true,
+        'skills'    => true,
+        'gallery'   => true,
+        'logo'      => true,
+        'badge'     => true,
+        'portfolio' => true,
+    ];
     $defaults = [
         'classic_16_10' => [
             'align'     => 'split',
@@ -159,9 +171,9 @@ function cardly_default_dimension_config(string $dim): array
             'photoPos'  => 'left',
             'logoPos'   => 'top-right',
             'logoScale' => 1.0,
-            'blocks'    => ['identity', 'bio', 'contact', 'socials', 'qr'],
+            'blocks'    => ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'],
             'offsets'   => new stdClass(),
-            'show'      => ['qr' => true, 'bio' => true, 'socials' => true, 'contact' => true, 'skills' => false, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'      => $allVisible,
         ],
         'square_1_1' => [
             'align'     => 'center',
@@ -169,9 +181,9 @@ function cardly_default_dimension_config(string $dim): array
             'photoPos'  => 'center',
             'logoPos'   => 'top-right',
             'logoScale' => 1.0,
-            'blocks'    => ['identity', 'bio', 'skills', 'socials', 'qr'],
+            'blocks'    => ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'],
             'offsets'   => new stdClass(),
-            'show'      => ['qr' => true, 'bio' => true, 'socials' => true, 'contact' => true, 'skills' => true, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'      => $allVisible,
         ],
         'portrait_4_5' => [
             'align'     => 'center',
@@ -179,9 +191,9 @@ function cardly_default_dimension_config(string $dim): array
             'photoPos'  => 'center',
             'logoPos'   => 'top-right',
             'logoScale' => 1.0,
-            'blocks'    => ['identity', 'bio', 'cta', 'skills', 'socials', 'contact', 'qr'],
+            'blocks'    => ['identity', 'bio', 'cta', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'],
             'offsets'   => new stdClass(),
-            'show'      => ['qr' => true, 'bio' => true, 'socials' => true, 'contact' => true, 'skills' => true, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'      => $allVisible,
         ],
         'mobile_9_16' => [
             'align'     => 'left',
@@ -191,7 +203,7 @@ function cardly_default_dimension_config(string $dim): array
             'logoScale' => 1.0,
             'blocks'    => ['identity', 'bio', 'socials', 'cta', 'contact', 'links', 'skills', 'gallery', 'qr'],
             'offsets'   => new stdClass(),
-            'show'      => ['qr' => true, 'bio' => true, 'socials' => true, 'contact' => true, 'skills' => true, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'      => $allVisible,
         ],
         'landscape_16_9' => [
             'id'        => 'landscape_16_9',
@@ -200,9 +212,9 @@ function cardly_default_dimension_config(string $dim): array
             'photoPos'  => 'left',
             'logoPos'   => 'top-left',
             'logoScale' => 1.0,
-            'blocks'    => ['identity', 'bio', 'skills', 'contact', 'socials', 'qr'],
+            'blocks'    => ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'],
             'offsets'   => new stdClass(),
-            'show'      => ['qr' => true, 'bio' => true, 'socials' => true, 'contact' => true, 'skills' => true, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'      => $allVisible,
         ],
         'dual_16_10' => [
             'align'       => 'split',
@@ -212,10 +224,10 @@ function cardly_default_dimension_config(string $dim): array
             'logoScale'   => 1.0,
             'frontAlign'  => 'left',
             'backAlign'   => 'split',
-            'blocks'      => ['identity', 'branding'],
-            'backBlocks'  => ['contact', 'portfolio', 'socials', 'qr'],
+            'blocks'      => ['identity', 'bio', 'skills', 'branding'],
+            'backBlocks'  => ['contact', 'links', 'portfolio', 'gallery', 'socials', 'qr'],
             'offsets'     => new stdClass(),
-            'show'        => ['qr' => true, 'bio' => false, 'socials' => true, 'contact' => true, 'skills' => false, 'logo' => true, 'badge' => true, 'portfolio' => true],
+            'show'        => $allVisible,
         ],
     ];
     return $defaults[$dim] ?? $defaults['classic_16_10'];

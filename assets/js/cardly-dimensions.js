@@ -1,27 +1,27 @@
 /* =========================================================================
    Cardly 2.0 — Multi-Dimensional Card Rendering Engine
    Shared across Card Editor, Public Card Page, and Export Preview.
-   One Single Source of Truth for profile data; distinct optimized
-   compositions for every aspect ratio.
+   One Single Source of Truth for profile data; distinct Bento-engineered
+   compositions and calibrated WCAG AA color tokens for every aspect ratio.
    ========================================================================= */
 (function () {
   'use strict';
 
   const DIMENSIONS = {
-    classic_16_10: { id: 'classic_16_10', name: 'Classic Business Card', short: 'Classic', ratio: '16:10', width: 1600, height: 1000, dual: false },
-    square_1_1:    { id: 'square_1_1',    name: 'Square',                short: 'Square',  ratio: '1:1',   width: 1080, height: 1080, dual: false },
-    portrait_4_5:  { id: 'portrait_4_5',  name: 'Portrait',              short: 'Portrait',ratio: '4:5',   width: 1080, height: 1350, dual: false },
-    mobile_9_16:   { id: 'mobile_9_16',   name: 'Full-screen Mobile',    short: 'Mobile',  ratio: '9:16',  width: 1080, height: 1920, dual: false },
-    landscape_16_9:{ id: 'landscape_16_9',name: 'Landscape',             short: 'Landscape',ratio:'16:9',  width: 1920, height: 1080, dual: false },
-    dual_16_10:    { id: 'dual_16_10',    name: 'Dual-sided 3D Card',    short: 'Dual 3D', ratio: '16:10', width: 1600, height: 1000, dual: true },
+    classic_16_10:  { id: 'classic_16_10',  name: 'Classic Business Card', short: 'Classic',   ratio: '16:10', width: 1600, height: 1000, dual: false },
+    square_1_1:     { id: 'square_1_1',     name: 'Square',                short: 'Square',    ratio: '1:1',   width: 1080, height: 1080, dual: false },
+    portrait_4_5:   { id: 'portrait_4_5',   name: 'Portrait',              short: 'Portrait',  ratio: '4:5',   width: 1080, height: 1350, dual: false },
+    mobile_9_16:    { id: 'mobile_9_16',    name: 'Full-screen Mobile',    short: 'Mobile',    ratio: '9:16',  width: 1080, height: 1920, dual: false },
+    landscape_16_9: { id: 'landscape_16_9', name: 'Landscape',             short: 'Landscape', ratio: '16:9',  width: 1920, height: 1080, dual: false },
+    dual_16_10:     { id: 'dual_16_10',     name: 'Dual-sided 3D Card',    short: 'Dual 3D',   ratio: '16:10', width: 1600, height: 1000, dual: true },
   };
 
   const THEMES = {
-    glassmorphism: { name: 'Glassmorphism', desc: 'Frosted translucent layers over ambient light' },
-    minimal:       { name: 'Minimal',       desc: 'Clean architectural surface with crisp hairlines' },
-    corporate:     { name: 'Corporate',     desc: 'Structured executive hierarchy with brand accent band' },
-    luxury:        { name: 'Luxury',        desc: 'Obsidian & metallic double-frame with serif accents' },
-    modern:        { name: 'Modern Bento',  desc: 'Modular Bento tiles and bold display contrast' },
+    glassmorphism: { name: 'Glassmorphism', desc: 'Frosted translucent Bento layers over vibrant aurora light' },
+    minimal:       { name: 'Minimal',       desc: 'Clean Swiss architectural paper surface with crisp hairlines' },
+    corporate:     { name: 'Corporate',     desc: 'Structured executive hierarchy with brand accent header' },
+    luxury:        { name: 'Luxury',        desc: 'Obsidian & metallic double-frame with editorial serif accents' },
+    modern:        { name: 'Modern Bento',  desc: 'Modular Bento tiles and high-contrast brand blocks' },
   };
 
   const FONTS = {
@@ -61,10 +61,14 @@
 
   const ICONS = {
     phone:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+    whatsapp:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.3A8.4 8.4 0 1 1 21 11.5z"/><path d="M9.2 9.2c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.5.6c.5.9 1.3 1.7 2.2 2.2l.6-.5c.2-.1.4-.2.6-.1l1.4.6c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.5.3-1.3.4-2.1.1-1.9-.6-3.7-2.4-4.3-4.3-.3-.8-.2-1.6.1-2.3z"/></svg>',
     mail:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
     globe:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>',
     briefcase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>',
     pin:       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    link:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    ext:       '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg>',
+    addUser:   '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>',
     flip:      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2.1l4 4-4 4"/><path d="M3 12.2v-2a4 4 0 0 1 4-4h12.8M7 21.9l-4-4 4-4"/><path d="M21 11.8v2a4 4 0 0 1-4 4H4.2"/></svg>',
     arrow:     '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   };
@@ -72,6 +76,95 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
   ));
+
+  /* =========================================================================
+     WCAG Relative Luminance & Surface-Calibrated Color Engine
+     Guarantees >= 4.5:1 readable accent ink & vibrant gradients across all
+     templates (including dark templates like photographer/business) and all
+     dimensions, independent of host-page OS theme.
+     ========================================================================= */
+  function hexToRgb(hex) {
+    const clean = String(hex || '').trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      return [
+        parseInt(clean[0] + clean[0], 16),
+        parseInt(clean[1] + clean[1], 16),
+        parseInt(clean[2] + clean[2], 16),
+      ];
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return [
+        parseInt(clean.slice(0, 2), 16),
+        parseInt(clean.slice(2, 4), 16),
+        parseInt(clean.slice(4, 6), 16),
+      ];
+    }
+    return [37, 99, 235];
+  }
+
+  function rgbToHex(r, g, b) {
+    const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
+    return '#' + [clamp(r), clamp(g), clamp(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function mixHex(hexA, hexB, weightB) {
+    const [r1, g1, b1] = hexToRgb(hexA);
+    const [r2, g2, b2] = hexToRgb(hexB);
+    const w = Math.max(0, Math.min(1, weightB));
+    return rgbToHex(r1 * (1 - w) + r2 * w, g1 * (1 - w) + g2 * w, b1 * (1 - w) + b2 * w);
+  }
+
+  function relLuminance(hex) {
+    const [r, g, b] = hexToRgb(hex).map(v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  function contrastRatio(hex1, hex2) {
+    const l1 = relLuminance(hex1);
+    const l2 = relLuminance(hex2);
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }
+
+  function calibrateAccentForSurface(hex, surface) {
+    const bg = surface === 'dark' ? '#0c1222' : '#ffffff';
+    const target = surface === 'dark' ? '#e0f2fe' : '#0f172a';
+    if (contrastRatio(hex, bg) >= 4.55) return hex;
+    let lo = 0, hi = 1, best = target;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      const cand = mixHex(hex, target, mid);
+      if (contrastRatio(cand, bg) >= 4.55) {
+        best = cand;
+        hi = mid;
+      } else {
+        lo = mid;
+      }
+    }
+    return best;
+  }
+
+  function calibrateGlowStop(hex) {
+    const lum = relLuminance(hex);
+    if (lum < 0.06) return mixHex(hex, '#38bdf8', 0.48);
+    if (lum < 0.12) return mixHex(hex, '#60a5fa', 0.32);
+    return hex;
+  }
+
+  function ensureContrastPair(a1, a2, surface) {
+    return {
+      a1,
+      a2,
+      ink1: calibrateAccentForSurface(a1, surface),
+      ink2: calibrateAccentForSurface(a2, surface),
+      glow1: calibrateGlowStop(a1),
+      glow2: calibrateGlowStop(a2),
+      btn1: relLuminance(a1) < 0.06 ? mixHex(a1, '#2563eb', 0.55) : a1,
+      btn2: relLuminance(a2) < 0.06 ? mixHex(a2, '#4f46e5', 0.55) : a2,
+    };
+  }
 
   function socialSvg(net) {
     return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SOCIAL_SVGS[net] || '<circle cx="12" cy="12" r="9"/>'}</svg>`;
@@ -88,10 +181,10 @@
     const t = String(tagline || '').trim();
     if (!t) return ['', ''];
     const parts = t.split(/\s*(?:\|\||\||•|·|;|—|–)\s*/).filter(Boolean);
-    let role = parts[0] ? parts[0].replace(/\s*@.*$/, '').trim() : t;
+    const role = parts[0] ? parts[0].replace(/\s*@.*$/, '').trim() : t;
     let comp = '';
     const mAt = t.match(/@\s*([A-Za-z0-9][\w .&'-]{1,40})/);
-    const mWord = t.match(/\bat\s+([A-Z][\w .&'-]{1,40})/);
+    const mWord = t.match(/\bat\s+([A-Z0-9][\w .&'-]{1,40})/);
     if (mAt) comp = mAt[1].trim();
     else if (mWord) comp = mWord[1].trim();
     comp = comp.replace(/\s*[|/,•·].*$/, '').trim();
@@ -99,13 +192,17 @@
   }
 
   function defaultDimConfig(dim) {
+    const allShow = {
+      qr: true, bio: true, socials: true, contact: true,
+      links: true, skills: true, gallery: true, logo: true, badge: true, portfolio: true,
+    };
     const map = {
-      classic_16_10: { align: 'split', typeScale: 1, photoPos: 'left', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'contact', 'socials', 'qr'], offsets: {}, show: { qr: true, bio: true, socials: true, contact: true, skills: false, logo: true, badge: true, portfolio: true } },
-      square_1_1:    { align: 'center', typeScale: 1, photoPos: 'center', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'skills', 'socials', 'qr'], offsets: {}, show: { qr: true, bio: true, socials: true, contact: true, skills: true, logo: true, badge: true, portfolio: true } },
-      portrait_4_5:  { align: 'center', typeScale: 1, photoPos: 'center', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'cta', 'skills', 'socials', 'contact', 'qr'], offsets: {}, show: { qr: true, bio: true, socials: true, contact: true, skills: true, logo: true, badge: true, portfolio: true } },
-      mobile_9_16:   { align: 'left', typeScale: 1, photoPos: 'left', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'socials', 'cta', 'contact', 'links', 'skills', 'gallery', 'qr'], offsets: {}, show: { qr: true, bio: true, socials: true, contact: true, skills: true, logo: true, badge: true, portfolio: true } },
-      landscape_16_9:{ align: 'split', typeScale: 1, photoPos: 'left', logoPos: 'top-left', logoScale: 1, blocks: ['identity', 'bio', 'skills', 'contact', 'socials', 'qr'], offsets: {}, show: { qr: true, bio: true, socials: true, contact: true, skills: true, logo: true, badge: true, portfolio: true } },
-      dual_16_10:    { align: 'split', typeScale: 1, photoPos: 'left', logoPos: 'top-right', logoScale: 1, frontAlign: 'left', backAlign: 'split', blocks: ['identity', 'branding'], backBlocks: ['contact', 'portfolio', 'socials', 'qr'], offsets: {}, show: { qr: true, bio: false, socials: true, contact: true, skills: false, logo: true, badge: true, portfolio: true } },
+      classic_16_10:  { align: 'split',  typeScale: 1, photoPos: 'left',   logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
+      square_1_1:     { align: 'center', typeScale: 1, photoPos: 'center', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
+      portrait_4_5:   { align: 'center', typeScale: 1, photoPos: 'center', logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'cta', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
+      mobile_9_16:    { align: 'left',   typeScale: 1, photoPos: 'left',   logoPos: 'top-right', logoScale: 1, blocks: ['identity', 'bio', 'socials', 'cta', 'contact', 'links', 'skills', 'gallery', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
+      landscape_16_9: { align: 'split',  typeScale: 1, photoPos: 'left',   logoPos: 'top-left',  logoScale: 1, blocks: ['identity', 'bio', 'contact', 'links', 'skills', 'gallery', 'socials', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
+      dual_16_10:     { align: 'split',  typeScale: 1, photoPos: 'left',   logoPos: 'top-right', logoScale: 1, frontAlign: 'left', backAlign: 'split', blocks: ['identity', 'bio', 'skills', 'branding'], backBlocks: ['contact', 'links', 'portfolio', 'gallery', 'socials', 'qr'], offsets: {}, show: Object.assign({}, allShow) },
     };
     return JSON.parse(JSON.stringify(map[dim] || map.classic_16_10));
   }
@@ -148,14 +245,21 @@
     Object.keys(DIMENSIONS).forEach(k => {
       const dBase = defaultDimConfig(k);
       const dIn = (raw.dimensions && raw.dimensions[k]) || {};
+      const mergedBlocks = Array.isArray(dIn.blocks) && dIn.blocks.length ? dIn.blocks.slice() : dBase.blocks.slice();
+      dBase.blocks.forEach(defBk => {
+        if (!mergedBlocks.includes(defBk)) mergedBlocks.push(defBk);
+      });
       out.dimensions[k] = Object.assign({}, dBase, dIn, {
-        blocks: Array.isArray(dIn.blocks) && dIn.blocks.length ? dIn.blocks.slice() : dBase.blocks,
+        blocks: mergedBlocks,
         offsets: Object.assign({}, dIn.offsets || {}),
         show: Object.assign({}, dBase.show, dIn.show || {}),
       });
       if (k === 'dual_16_10') {
-        out.dimensions[k].backBlocks = Array.isArray(dIn.backBlocks) && dIn.backBlocks.length
-          ? dIn.backBlocks.slice() : dBase.backBlocks;
+        const mb = Array.isArray(dIn.backBlocks) && dIn.backBlocks.length ? dIn.backBlocks.slice() : dBase.backBlocks.slice();
+        dBase.backBlocks.forEach(defBk => {
+          if (!mb.includes(defBk)) mb.push(defBk);
+        });
+        out.dimensions[k].backBlocks = mb;
       }
     });
     return out;
@@ -163,9 +267,26 @@
 
   function normalizeProfile(c, cardUrl) {
     c = c || {};
-    const [parsedRole, parsedCompany] = parseRoleCompany(c.tagline || '');
-    const designation = (c.designation || '').trim() || parsedRole;
-    const company = (c.company || '').trim() || parsedCompany;
+    const rawTagline = String(c.tagline || '').trim();
+    const rawDesignation = String(c.designation || '').trim();
+    const rawCompany = String(c.company || '').trim();
+    const [parsedRole, parsedCompany] = parseRoleCompany(rawTagline);
+
+    const designation = rawDesignation || parsedRole;
+    const company = rawCompany || parsedCompany;
+
+    // Preserve 100% of user's tagline/role text so nothing after '||' or '·' is ever lost!
+    let roleDisplay = designation;
+    let subtitleDisplay = '';
+    if (rawTagline) {
+      if (!rawDesignation || rawTagline.toLowerCase().startsWith(rawDesignation.toLowerCase())) {
+        // E.g. tagline = "Software Developer · ASP.NET Core & React" and designation = "Software Developer"
+        roleDisplay = rawTagline;
+      } else if (rawTagline.toLowerCase() !== rawDesignation.toLowerCase()) {
+        subtitleDisplay = rawTagline;
+      }
+    }
+
     const url = c.cardUrl || cardUrl || location.href.split('?')[0];
     const qrUrl = c.qrUrl || (url + (url.includes('?') ? '&' : '?') + 'src=qr');
     return {
@@ -173,13 +294,15 @@
       template: c.template || 'default',
       name: (c.name || '').trim() || 'Your Name',
       designation,
+      roleDisplay,
+      subtitleDisplay,
       company,
-      tagline: (c.tagline || '').trim() || [designation, company].filter(Boolean).join(' @ '),
+      tagline: rawTagline || [designation, company].filter(Boolean).join(' @ '),
       about: (c.about || '').trim(),
       photo: c.photo || '',
       cover: c.cover || '',
       logo: c.logo || '',
-      portfolio: c.portfolio || '',
+      portfolio: (c.portfolio || '').trim(),
       verified: !!c.verified,
       memberBadge: c.memberBadge !== false,
       contact: Object.assign({ phone: '', phone2: '', email: '', whatsapp: '', website: '', address: '' }, c.contact || {}),
@@ -201,8 +324,23 @@
     return 0.72;
   }
 
+  function computeDensity(profile, dc) {
+    let score = 0;
+    if (profile.about && profile.sections.about && dc.show.bio) score += profile.about.length > 110 ? 2 : 1;
+    if (profile.sections.contact && dc.show.contact) {
+      ['phone', 'phone2', 'whatsapp', 'email', 'website', 'address'].forEach(k => { if (profile.contact[k]) score += 1; });
+    }
+    if (profile.portfolio && profile.sections.portfolio && dc.show.portfolio) score += 1;
+    if (profile.sections.links && dc.show.links !== false) score += Math.min(3, profile.links.length);
+    if (profile.sections.skills && dc.show.skills) score += profile.skills.length > 4 ? 2 : (profile.skills.length ? 1 : 0);
+    if (profile.sections.gallery && dc.show.gallery !== false && profile.gallery.length) score += 2;
+    if (score >= 7) return 'rich';
+    if (score <= 3) return 'spacious';
+    return 'balanced';
+  }
+
   function cleanUrlDisplay(u) {
-    return String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+    return String(u || '').replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
   }
 
   function offsetStyle(dc, blockKey) {
@@ -219,12 +357,16 @@
     return [a1, a2];
   }
 
+  /**
+   * Deterministic surface resolution: each architectural theme keeps its
+   * signature surface across Editor, Public View, and Exports unless
+   * explicitly overridden by `surfaceMode: 'light' | 'dark'`.
+   */
   function resolveSurface(layout) {
     const sm = layout.globalStyle.surfaceMode || 'auto';
     if (sm === 'light' || sm === 'dark') return sm;
     if (layout.themePreset === 'minimal' || layout.themePreset === 'corporate') {
-      const docTheme = document.documentElement.getAttribute('data-theme');
-      return docTheme === 'dark' ? 'dark' : 'light';
+      return 'light';
     }
     return 'dark';
   }
@@ -234,7 +376,7 @@
     const parts = profile.name.split(/\s+/).filter(Boolean);
     const last = parts.length > 1 ? parts.pop() : '';
     const first = parts.join(' ') || profile.name;
-    const badge = showBadge ? verifiedSeal(profile.verified) : '';
+    const badge = (showBadge && profile.memberBadge !== false) ? verifiedSeal(profile.verified) : '';
     return `<h2 class="cd-name">${esc(first)}${last ? ` <span class="cd-name-accent">${esc(last)}</span>` : ''}${badge}</h2>`;
   }
 
@@ -249,14 +391,16 @@
     const isRight = !isCenter && dc.photoPos === 'right';
     const cls = isCenter ? 'cd-id cd-id--center' : (isRight ? 'cd-id cd-id--right' : 'cd-id');
     const inlineLogo = profile.logo && dc.show.logo && dc.logoPos === 'inline';
-    const roleText = profile.designation || (!profile.company ? profile.tagline : '');
+    const showCompanyChip = profile.company && (!profile.roleDisplay || !profile.roleDisplay.toLowerCase().includes(profile.company.toLowerCase()) || inlineLogo);
+
     return `
       <div class="${cls}" data-cd-block="identity" style="${offsetStyle(dc, 'identity')}">
         ${renderAvatarHtml(profile, dc)}
         <div class="cd-id-text">
           ${renderNameHtml(profile, dc.show.badge !== false)}
-          ${roleText ? `<div class="cd-role">${esc(roleText)}</div>` : ''}
-          ${profile.company ? `<div class="cd-company-row">${inlineLogo ? `<img src="${esc(profile.logo)}" alt="">` : ''}<span>${esc(profile.company)}</span></div>` : ''}
+          ${profile.roleDisplay ? `<div class="cd-role">${esc(profile.roleDisplay)}</div>` : ''}
+          ${profile.subtitleDisplay ? `<div class="cd-subrole">${esc(profile.subtitleDisplay)}</div>` : ''}
+          ${showCompanyChip ? `<div class="cd-company-row">${inlineLogo ? `<img src="${esc(profile.logo)}" alt="">` : ''}<span>${esc(profile.company)}</span></div>` : ''}
         </div>
       </div>`;
   }
@@ -266,27 +410,34 @@
     return `<div class="cd-logo-pin cd-logo-pin--${esc(dc.logoPos)}" style="--cd-logo-scale:${Number(dc.logoScale || 1)}"><img class="cd-logo-img" src="${esc(profile.logo)}" alt="${esc(profile.company || 'Company logo')}"></div>`;
   }
 
+  function renderBioBlock(profile, dc, centered) {
+    if (!profile.sections.about || !dc.show.bio || !profile.about) return '';
+    return `<p class="cd-bio ${centered ? 'cd-bio--center' : ''}" data-cd-block="bio" style="${offsetStyle(dc, 'bio')}">${esc(profile.about)}</p>`;
+  }
+
   function renderSocialsBlock(profile, dc, center) {
     if (!profile.sections.socials || !dc.show.socials) return '';
     const entries = Object.entries(profile.socials).filter(([, v]) => v);
     if (!entries.length) return '';
     return `
       <div class="cd-socials ${center ? 'cd-socials--center' : ''}" data-cd-block="socials" style="${offsetStyle(dc, 'socials')}">
-        ${entries.map(([net, href]) => `<a class="cd-soc" href="${esc(href)}" target="_blank" rel="noopener" data-cd-social="${esc(net)}" aria-label="${esc(net)}">${socialSvg(net)}</a>`).join('')}
+        ${entries.map(([net, href]) => `<a class="cd-soc" href="${esc(href)}" target="_blank" rel="noopener" data-cd-social="${esc(net)}" title="${esc(net.charAt(0).toUpperCase() + net.slice(1))}" aria-label="${esc(net)}">${socialSvg(net)}</a>`).join('')}
       </div>`;
   }
 
-  function renderSkillsBlock(profile, dc, maxCount, center) {
+  function renderSkillsBlock(profile, dc, center) {
     if (!profile.sections.skills || !dc.show.skills || !profile.skills.length) return '';
-    const slice = profile.skills.slice(0, maxCount || 5);
     return `
       <div class="cd-skills ${center ? 'cd-skills--center' : ''}" data-cd-block="skills" style="${offsetStyle(dc, 'skills')}">
-        ${slice.map(sk => `<span class="cd-skill">${esc(sk)}</span>`).join('')}
+        ${profile.skills.map(sk => `<span class="cd-skill" title="${esc(sk)}">${esc(sk)}</span>`).join('')}
       </div>`;
   }
 
-  function renderContactsBlock(profile, dc, opts, maxItems, stacked) {
-    if (!profile.sections.contact || !dc.show.contact) return '';
+  /**
+   * Renders ALL enabled contact details (Phone, Phone 2, WhatsApp, Email,
+   * Website, Portfolio, and Location/Address) with zero silent omissions.
+   */
+  function renderContactsBlock(profile, dc, opts, stacked) {
     const c = profile.contact;
     const pills = [];
     const mask = !!opts.maskPrivate;
@@ -298,30 +449,93 @@
       return `href="${esc(href)}"`;
     };
 
-    if (c.phone) {
-      const clean = 'tel:' + c.phone.replace(/[^0-9+]/g, '');
-      pills.push(`<a class="cd-contact-pill" ${makePrivAttr(clean, c.phone)} data-cd-social="phone">${ICONS.phone}<span>${mask ? 'Call' : esc(c.phone)}</span></a>`);
-    }
-    if (c.phone2 && maxItems >= 4) {
-      const clean2 = 'tel:' + c.phone2.replace(/[^0-9+]/g, '');
-      pills.push(`<a class="cd-contact-pill" ${makePrivAttr(clean2, c.phone2)} data-cd-social="phone">${ICONS.phone}<span>${mask ? 'Work phone' : esc(c.phone2)}</span></a>`);
-    }
-    if (c.email) {
-      pills.push(`<a class="cd-contact-pill" ${makePrivAttr('mailto:' + c.email, c.email)} data-cd-social="email">${ICONS.mail}<span>${mask ? 'Email' : esc(c.email)}</span></a>`);
-    }
-    if (c.website) {
-      pills.push(`<a class="cd-contact-pill" href="${esc(c.website)}" target="_blank" rel="noopener" data-cd-social="website">${ICONS.globe}<span>${esc(cleanUrlDisplay(c.website))}</span></a>`);
+    if (profile.sections.contact && dc.show.contact) {
+      if (c.phone) {
+        const clean = 'tel:' + c.phone.replace(/[^0-9+]/g, '');
+        pills.push(`<a class="cd-contact-pill" ${makePrivAttr(clean, c.phone)} title="Call ${esc(c.phone)}" data-cd-social="phone">${ICONS.phone}<span>${mask ? 'Call' : esc(c.phone)}</span></a>`);
+      }
+      if (c.phone2) {
+        const clean2 = 'tel:' + c.phone2.replace(/[^0-9+]/g, '');
+        pills.push(`<a class="cd-contact-pill" ${makePrivAttr(clean2, c.phone2)} title="Secondary phone ${esc(c.phone2)}" data-cd-social="phone">${ICONS.phone}<span>${mask ? 'Work phone' : esc(c.phone2)}</span></a>`);
+      }
+      if (c.whatsapp) {
+        const waDigits = c.whatsapp.replace(/[^0-9]/g, '');
+        const waHref = 'https://wa.me/' + waDigits;
+        const waLabel = c.phone && c.phone.replace(/[^0-9]/g, '') === waDigits ? 'WhatsApp' : ('WhatsApp · ' + c.whatsapp);
+        pills.push(`<a class="cd-contact-pill cd-contact-pill--wa" ${makePrivAttr(waHref, waLabel)} target="_blank" rel="noopener" title="Chat on WhatsApp" data-cd-social="whatsapp">${ICONS.whatsapp}<span>${mask ? 'WhatsApp' : esc(waLabel)}</span></a>`);
+      }
+      if (c.email) {
+        pills.push(`<a class="cd-contact-pill" ${makePrivAttr('mailto:' + c.email, c.email)} title="Email ${esc(c.email)}" data-cd-social="email">${ICONS.mail}<span>${mask ? 'Email' : esc(c.email)}</span></a>`);
+      }
+      if (c.website) {
+        const disp = cleanUrlDisplay(c.website);
+        pills.push(`<a class="cd-contact-pill" href="${esc(c.website)}" target="_blank" rel="noopener" title="${esc(c.website)}" data-cd-social="website">${ICONS.globe}<span>${esc(disp)}</span></a>`);
+      }
     }
     if (profile.portfolio && profile.sections.portfolio && dc.show.portfolio) {
-      pills.push(`<a class="cd-contact-pill" href="${esc(profile.portfolio)}" target="_blank" rel="noopener" data-cd-social="portfolio">${ICONS.briefcase}<span>Portfolio</span></a>`);
+      const pDisp = cleanUrlDisplay(profile.portfolio);
+      pills.push(`<a class="cd-contact-pill" href="${esc(profile.portfolio)}" target="_blank" rel="noopener" title="Portfolio: ${esc(profile.portfolio)}" data-cd-social="portfolio">${ICONS.briefcase}<span>Portfolio · ${esc(pDisp)}</span></a>`);
     }
-    if (c.address && maxItems >= 5) {
-      pills.push(`<span class="cd-contact-pill">${ICONS.pin}<span>${esc(c.address)}</span></span>`);
+    if (profile.sections.contact && dc.show.contact && c.address) {
+      const mapUrl = 'https://maps.google.com/?q=' + encodeURIComponent(c.address);
+      pills.push(`<a class="cd-contact-pill" href="${esc(mapUrl)}" target="_blank" rel="noopener" title="View on Map: ${esc(c.address)}" data-cd-social="map">${ICONS.pin}<span>${esc(c.address)}</span></a>`);
     }
 
-    const shown = pills.slice(0, maxItems || 3);
-    if (!shown.length) return '';
-    return `<div class="cd-contacts ${stacked ? 'cd-contacts--stack' : ''}" data-cd-block="contact" style="${offsetStyle(dc, 'contact')}">${shown.join('')}</div>`;
+    if (!pills.length) return '';
+    return `<div class="cd-contacts ${stacked ? 'cd-contacts--stack' : ''}" data-cd-block="contact" style="${offsetStyle(dc, 'contact')}">${pills.join('')}</div>`;
+  }
+
+  /**
+   * Renders ALL custom action links (`profile.links[]`) across every dimension.
+   */
+  function renderLinksBlock(profile, dc, stacked) {
+    if (!profile.sections.links || dc.show.links === false || !profile.links.length) return '';
+    if (stacked) {
+      return `
+        <div class="cd-mobile-links" data-cd-block="links" style="${offsetStyle(dc, 'links')}">
+          ${profile.links.map(l => `
+            <a class="cd-mobile-link" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.label)} — ${esc(l.url)}" data-cd-social="link">
+              <span class="cd-mobile-link__ic">${ICONS.link}</span>
+              <span class="cd-mobile-link__tx">
+                <b>${esc(l.label)}</b>
+                <small>${esc(cleanUrlDisplay(l.url))}</small>
+              </span>
+              <span class="cd-mobile-link__go">${ICONS.ext}</span>
+            </a>`).join('')}
+        </div>`;
+    }
+    return `
+      <div class="cd-links-grid" data-cd-block="links" style="${offsetStyle(dc, 'links')}">
+        ${profile.links.map(l => `
+          <a class="cd-link-chip" href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.label)} — ${esc(l.url)}" data-cd-social="link">
+            ${ICONS.link}
+            <span class="cd-link-chip__lbl">${esc(l.label)}</span>
+            ${ICONS.ext}
+          </a>`).join('')}
+      </div>`;
+  }
+
+  /**
+   * Renders user photo gallery thumbnails across dimensions with lightbox support.
+   */
+  function renderGalleryBlock(profile, dc, gridMode) {
+    if (!profile.sections.gallery || dc.show.gallery === false || !profile.gallery.length) return '';
+    return `
+      <div class="cd-gallery ${gridMode ? 'cd-gallery--grid' : 'cd-gallery--strip'}" data-cd-block="gallery" style="${offsetStyle(dc, 'gallery')}">
+        ${profile.gallery.map((src, idx) => `
+          <button type="button" class="cd-gallery__item" data-cd-gallery-src="${esc(src)}" aria-label="View gallery photo ${idx + 1} of ${profile.gallery.length}">
+            <img src="${esc(src)}" alt="${esc(profile.name)} photo ${idx + 1}" loading="lazy">
+          </button>`).join('')}
+      </div>`;
+  }
+
+  function renderSaveCtaBlock(profile, dc, opts, fullWidth, centerWrap) {
+    const inner = opts.onSaveContact
+      ? `<button type="button" class="cd-cta-btn" ${fullWidth ? 'style="width:100%"' : ''} data-cd-save="1">${ICONS.addUser}<span>Save Contact</span>${ICONS.arrow}</button>`
+      : (profile.contact.website
+          ? `<a class="cd-cta-btn" ${fullWidth ? 'style="width:100%"' : ''} href="${esc(profile.contact.website)}" target="_blank" rel="noopener" data-cd-social="cta">${ICONS.globe}<span>Visit Website</span>${ICONS.arrow}</a>`
+          : `<span class="cd-cta-btn" ${fullWidth ? 'style="width:100%"' : ''}>${ICONS.addUser}<span>Save Contact</span>${ICONS.arrow}</span>`);
+    return `<div class="cd-cta-wrap ${centerWrap ? 'cd-cta-wrap--center' : ''}" data-cd-block="cta" style="${offsetStyle(dc, 'cta')}">${inner}</div>`;
   }
 
   function renderQrBlock(profile, dc, caption) {
@@ -335,44 +549,83 @@
 
   function renderBgLayers(profile, layout) {
     const g = layout.globalStyle;
+    const surface = resolveSurface(layout);
     const [a1, a2] = resolveColors(profile, layout);
+    const pal = ensureContrastPair(a1, a2, surface);
+
     if (g.bgMode === 'solid') {
       return `<div class="cd-bg-layer" style="background:${esc(g.bgSolid || '#0b1220')}"></div>`;
     }
     if (g.bgMode === 'gradient') {
-      return `<div class="cd-bg-layer" style="background:linear-gradient(${Number(g.bgGradAngle || 135)}deg, ${esc(a1)}, ${esc(a2)})"></div>`;
+      return `<div class="cd-bg-layer" style="background:linear-gradient(${Number(g.bgGradAngle || 135)}deg, ${esc(pal.btn1)}, ${esc(pal.btn2)})"></div>`;
     }
     if (g.bgMode === 'image' && (profile.cover || profile.photo)) {
       const img = profile.cover || profile.photo;
-      const op = Math.max(0.15, Math.min(0.92, Number(g.bgImageOpacity ?? 45) / 100));
-      return `<div class="cd-bg-layer" style="background-image:url('${esc(img)}')"></div><div class="cd-bg-scrim" style="background:rgba(8,12,22,${op})"></div>`;
+      const op = Math.max(0.18, Math.min(0.92, Number(g.bgImageOpacity ?? 45) / 100));
+      const scrimRgb = surface === 'light' ? '248,250,252' : '8,12,22';
+      return `<div class="cd-bg-layer" style="background-image:url('${esc(img)}')"></div><div class="cd-bg-scrim" style="background:rgba(${scrimRgb},${op})"></div>`;
+    }
+
+    // Theme mode: subtle cover atmosphere on dark glass/modern/luxury themes so all
+    // dimensions carry the exact same rich visual identity as Mobile 9:16!
+    if (profile.cover && surface === 'dark') {
+      return `<div class="cd-bg-cover-wash" style="background-image:url('${esc(profile.cover)}')"></div>`;
     }
     return '';
   }
 
   function cardShellAttrs(dimKey, profile, layout, dc, opts, extraCls) {
     const g = layout.globalStyle;
-    const [a1, a2] = resolveColors(profile, layout);
     const surface = resolveSurface(layout);
+    const [a1, a2] = resolveColors(profile, layout);
+    const pal = ensureContrastPair(a1, a2, surface);
     const nameFit = computeNameFit(profile.name);
+    const density = computeDensity(profile, dc);
     const textOverride = g.textColor ? `--cd-text:${esc(g.textColor)};` : '';
     const cls = ['cd-card', `cd-card--${dimKey}`, opts.editable ? 'cd-card--editable' : '', extraCls || ''].filter(Boolean).join(' ');
-    return `class="${cls}" data-theme-preset="${esc(layout.themePreset)}" data-surface="${esc(surface)}" data-font="${esc(g.fontFamily)}" data-border="${esc(g.borderStyle)}" data-spacing="${esc(g.spacing)}" data-avatar="${esc(g.avatarShape)}" style="--cd-a1:${esc(a1)};--cd-a2:${esc(a2)};--cd-radius:${Number(g.borderRadius ?? 24)}px;--cd-type-scale:${Number(dc.typeScale || 1)};--cd-name-fit:${nameFit};${textOverride}"`;
+    return `class="${cls}" data-theme-preset="${esc(layout.themePreset)}" data-surface="${esc(surface)}" data-density="${density}" data-font="${esc(g.fontFamily)}" data-border="${esc(g.borderStyle)}" data-spacing="${esc(g.spacing)}" data-avatar="${esc(g.avatarShape)}" style="--cd-a1:${esc(a1)};--cd-a2:${esc(a2)};--cd-a1-ink:${esc(pal.ink1)};--cd-a2-ink:${esc(pal.ink2)};--cd-glow-1:${esc(pal.glow1)};--cd-glow-2:${esc(pal.glow2)};--cd-btn-1:${esc(pal.btn1)};--cd-btn-2:${esc(pal.btn2)};--cd-radius:${Number(g.borderRadius ?? 24)}px;--cd-type-scale:${Number(dc.typeScale || 1)};--cd-name-fit:${nameFit};${textOverride}"`;
   }
 
-  /* ---- 6 Dedicated Aspect-Ratio Composition Builders ---- */
+  function orderBlocks(dc, map, excludeKeys) {
+    const ex = new Set(excludeKeys || []);
+    const seen = new Set();
+    const out = [];
+    (dc.blocks || []).forEach(k => {
+      if (!ex.has(k) && !seen.has(k) && map[k]) {
+        seen.add(k);
+        out.push(map[k]);
+      }
+    });
+    Object.keys(map).forEach(k => {
+      if (!ex.has(k) && !seen.has(k) && map[k]) {
+        seen.add(k);
+        out.push(map[k]);
+      }
+    });
+    return out.join('');
+  }
+
+  /* =========================================================================
+     6 Dedicated Aspect-Ratio Bento Compositions (Zero Data Loss)
+     ========================================================================= */
+
+  /* 1. Classic Business Card (16:10) — Executive Split Bento */
   function buildClassic(profile, layout, dc, opts) {
     const isCenter = dc.align === 'center';
-    const bioHtml = (profile.sections.about && dc.show.bio && profile.about)
-      ? `<p class="cd-bio" data-cd-block="bio" style="${offsetStyle(dc, 'bio')}">${esc(profile.about)}</p>` : '';
-
     const partsMap = {
       identity: renderIdentityBlock(profile, dc, isCenter),
-      bio: bioHtml,
-      contact: renderContactsBlock(profile, dc, opts, 3, false),
-      socials: renderSocialsBlock(profile, dc, isCenter),
+      bio:      renderBioBlock(profile, dc, isCenter),
+      contact:  renderContactsBlock(profile, dc, opts, false),
+      links:    renderLinksBlock(profile, dc, false),
+      skills:   renderSkillsBlock(profile, dc, isCenter),
+      gallery:  renderGalleryBlock(profile, dc, false),
+      socials:  isCenter ? renderSocialsBlock(profile, dc, true) : '',
     };
-    const orderedLeft = dc.blocks.filter(b => b !== 'qr' && partsMap[b]).map(b => partsMap[b]).join('');
+    const orderedLeft = orderBlocks(dc, partsMap, ['qr', 'cta', 'branding']);
+    const asideSocials = !isCenter ? renderSocialsBlock(profile, dc, true) : '';
+    const asideSave = opts.onSaveContact
+      ? `<button type="button" class="cd-cta-btn cd-cta-btn--sm" data-cd-save="1">${ICONS.addUser}<span>Save Contact</span></button>`
+      : '';
 
     return `
       <div ${cardShellAttrs('classic_16_10', profile, layout, dc, opts)}>
@@ -380,21 +633,34 @@
         ${renderPinnedLogo(profile, dc)}
         <div class="cd-inner">
           <div class="cd-layout-classic ${isCenter ? 'cd-layout-classic--center' : ''}">
-            <div class="cd-classic-main">${orderedLeft}</div>
+            <div class="cd-classic-main cd-scroll-zone">${orderedLeft}</div>
             <div class="cd-classic-aside">
-              <span class="cd-brand-stamp">CARDLY</span>
+              <span class="cd-brand-stamp">CARDLY ID</span>
               ${renderQrBlock(profile, dc, 'Scan to Connect')}
-              <span class="cd-brand-stamp" style="letter-spacing:.03em;text-transform:none">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+              ${asideSocials}
+              ${asideSave}
+              <span class="cd-url-pill" title="${esc(profile.cardUrl)}">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
             </div>
           </div>
         </div>
       </div>`;
   }
 
+  /* 2. Square (1:1) — Modular Bento Grid */
   function buildSquare(profile, layout, dc, opts) {
     const isCenter = dc.align === 'center';
-    const bioHtml = (profile.sections.about && dc.show.bio && profile.about)
-      ? `<p class="cd-bio" style="${isCenter ? 'text-align:center;' : ''}${offsetStyle(dc, 'bio')}" data-cd-block="bio">${esc(profile.about)}</p>` : '';
+    const topParts = {
+      identity: renderIdentityBlock(profile, dc, isCenter),
+      bio:      renderBioBlock(profile, dc, isCenter),
+      contact:  renderContactsBlock(profile, dc, opts, false),
+      links:    renderLinksBlock(profile, dc, false),
+      skills:   renderSkillsBlock(profile, dc, isCenter),
+      gallery:  renderGalleryBlock(profile, dc, false),
+    };
+    const orderedMain = orderBlocks(dc, topParts, ['qr', 'socials', 'cta', 'branding']);
+    const savePill = opts.onSaveContact
+      ? `<button type="button" class="cd-cta-btn cd-cta-btn--sm" data-cd-save="1">${ICONS.addUser}<span>Save Contact</span></button>`
+      : '';
 
     return `
       <div ${cardShellAttrs('square_1_1', profile, layout, dc, opts)}>
@@ -402,16 +668,16 @@
         ${renderPinnedLogo(profile, dc)}
         <div class="cd-inner">
           <div class="cd-layout-square">
-            <div class="cd-square-top">
-              ${renderIdentityBlock(profile, dc, isCenter)}
-              ${bioHtml}
-              ${renderSkillsBlock(profile, dc, 4, isCenter)}
+            <div class="cd-square-top cd-scroll-zone">
+              ${orderedMain}
             </div>
             <div class="cd-square-bento">
               <div class="cd-square-bento-left">
-                ${renderContactsBlock(profile, dc, opts, 2, false)}
-                ${renderSocialsBlock(profile, dc, false)}
-                <span class="cd-brand-stamp" style="letter-spacing:.04em;text-transform:none">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+                <div class="cd-bento-actions">
+                  ${savePill}
+                  ${renderSocialsBlock(profile, dc, false)}
+                </div>
+                <span class="cd-url-pill" title="${esc(profile.cardUrl)}">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
               </div>
               ${renderQrBlock(profile, dc, 'Scan')}
             </div>
@@ -420,31 +686,29 @@
       </div>`;
   }
 
+  /* 3. Portrait (4:5) — Editorial Social Feed Card */
   function buildPortrait(profile, layout, dc, opts) {
     const isCenter = dc.align === 'center';
-    const bioHtml = (profile.sections.about && dc.show.bio && profile.about)
-      ? `<p class="cd-bio" style="${isCenter ? 'text-align:center;' : ''}${offsetStyle(dc, 'bio')}" data-cd-block="bio">${esc(profile.about)}</p>` : '';
-    const saveBtn = opts.onSaveContact
-      ? `<button type="button" class="cd-cta-btn" data-cd-save="1" data-cd-block="cta" style="${offsetStyle(dc, 'cta')}">Save Contact ${ICONS.arrow}</button>`
-      : (profile.contact.website ? `<a class="cd-cta-btn" href="${esc(profile.contact.website)}" target="_blank" rel="noopener" data-cd-social="cta" data-cd-block="cta" style="${offsetStyle(dc, 'cta')}">Visit Website ${ICONS.arrow}</a>` : '');
-
     const bodyBlocks = {
       identity: renderIdentityBlock(profile, dc, isCenter),
-      bio: bioHtml,
-      cta: saveBtn ? `<div style="${isCenter ? 'text-align:center' : ''}">${saveBtn}</div>` : '',
-      skills: renderSkillsBlock(profile, dc, 5, isCenter),
-      contact: renderContactsBlock(profile, dc, opts, 3, false),
-      socials: renderSocialsBlock(profile, dc, isCenter),
+      bio:      renderBioBlock(profile, dc, isCenter),
+      cta:      renderSaveCtaBlock(profile, dc, opts, false, isCenter),
+      contact:  renderContactsBlock(profile, dc, opts, false),
+      links:    renderLinksBlock(profile, dc, false),
+      skills:   renderSkillsBlock(profile, dc, isCenter),
+      gallery:  renderGalleryBlock(profile, dc, false),
+      socials:  renderSocialsBlock(profile, dc, isCenter),
     };
-    const orderedBody = dc.blocks.filter(b => b !== 'qr' && bodyBlocks[b]).map(b => bodyBlocks[b]).join('');
+    const orderedBody = orderBlocks(dc, bodyBlocks, ['qr', 'branding']);
 
     return `
       <div ${cardShellAttrs('portrait_4_5', profile, layout, dc, opts)}>
         ${renderBgLayers(profile, layout)}
+        ${profile.cover && layout.globalStyle.bgMode === 'theme' ? `<div class="cd-portrait-banner" style="background-image:url('${esc(profile.cover)}')"></div>` : ''}
         ${renderPinnedLogo(profile, dc)}
         <div class="cd-inner">
           <div class="cd-layout-portrait">
-            <div class="cd-portrait-body">${orderedBody}</div>
+            <div class="cd-portrait-body cd-scroll-zone">${orderedBody}</div>
             <div class="cd-portrait-dock">
               <div class="cd-portrait-dock-info">
                 <b>Scan to save &amp; connect</b>
@@ -457,36 +721,31 @@
       </div>`;
   }
 
+  /* 4. Full-screen Mobile (9:16) — Signature Immersive Bento Identity */
   function buildMobile(profile, layout, dc, opts) {
     const isCenter = dc.align === 'center';
-    const bioHtml = (profile.sections.about && dc.show.bio && profile.about)
-      ? `<p class="cd-bio" style="${isCenter ? 'text-align:center;' : ''}${offsetStyle(dc, 'bio')}" data-cd-block="bio">${esc(profile.about)}</p>` : '';
-    const ctaHtml = opts.onSaveContact
-      ? `<button type="button" class="cd-cta-btn" style="width:100%" data-cd-save="1" data-cd-block="cta">Save Contact ${ICONS.arrow}</button>`
-      : `<div class="cd-cta-btn" style="width:100%" data-cd-block="cta">Save Contact ${ICONS.arrow}</div>`;
-
-    const customLinks = (profile.sections.links && profile.links.length)
-      ? `<div class="cd-mobile-links" data-cd-block="links" style="${offsetStyle(dc, 'links')}">
-          ${profile.links.slice(0, 4).map(l => `<a class="cd-mobile-link" href="${esc(l.url)}" target="_blank" rel="noopener" data-cd-social="link"><span>${esc(l.label)}</span>${ICONS.arrow}</a>`).join('')}
-        </div>` : '';
+    const heroImg = profile.cover || profile.photo;
+    const hasHeroBanner = !!heroImg && layout.globalStyle.bgMode === 'theme';
 
     const stackMap = {
       identity: renderIdentityBlock(profile, dc, isCenter),
-      bio: bioHtml,
-      socials: renderSocialsBlock(profile, dc, isCenter),
-      cta: ctaHtml,
-      contact: renderContactsBlock(profile, dc, opts, 4, true),
-      links: customLinks,
-      skills: renderSkillsBlock(profile, dc, 6, isCenter),
+      bio:      renderBioBlock(profile, dc, isCenter),
+      socials:  renderSocialsBlock(profile, dc, isCenter),
+      cta:      renderSaveCtaBlock(profile, dc, opts, true, false),
+      contact:  renderContactsBlock(profile, dc, opts, true),
+      links:    renderLinksBlock(profile, dc, true),
+      skills:   renderSkillsBlock(profile, dc, isCenter),
+      gallery:  renderGalleryBlock(profile, dc, true),
     };
-    const orderedStack = dc.blocks.filter(b => b !== 'qr' && stackMap[b]).map(b => stackMap[b]).join('');
+    const orderedStack = orderBlocks(dc, stackMap, ['qr', 'branding']);
 
     return `
-      <div ${cardShellAttrs('mobile_9_16', profile, layout, dc, opts)}>
+      <div ${cardShellAttrs('mobile_9_16', profile, layout, dc, opts, hasHeroBanner ? 'cd-card--has-banner' : '')}>
         ${renderBgLayers(profile, layout)}
+        ${hasHeroBanner ? `<div class="cd-mobile-banner" style="background-image:url('${esc(heroImg)}')"></div>` : ''}
         ${renderPinnedLogo(profile, dc)}
         <div class="cd-inner">
-          <div class="cd-layout-mobile">
+          <div class="cd-layout-mobile cd-scroll-zone">
             <div class="cd-mobile-stack">${orderedStack}</div>
             ${(profile.sections.qr && dc.show.qr) ? `
               <div class="cd-mobile-qr-bar" data-cd-block="qr" style="${offsetStyle(dc, 'qr')}">
@@ -501,10 +760,22 @@
       </div>`;
   }
 
+  /* 5. Landscape (16:9) — Widescreen 3-Zone Bento Showcase */
   function buildLandscape(profile, layout, dc, opts) {
-    const bioHtml = (profile.sections.about && dc.show.bio && profile.about)
-      ? `<p class="cd-bio" data-cd-block="bio" style="${offsetStyle(dc, 'bio')}">${esc(profile.about)}</p>` : '';
-    const roleLine = [profile.designation, profile.company].filter(Boolean).join(' · ') || profile.tagline;
+    const inlineLogo = profile.logo && dc.show.logo && dc.logoPos === 'inline';
+    const showCompany = profile.company && (!profile.roleDisplay || !profile.roleDisplay.toLowerCase().includes(profile.company.toLowerCase()) || inlineLogo);
+    const savePill = opts.onSaveContact
+      ? `<button type="button" class="cd-cta-btn cd-cta-btn--sm" data-cd-save="1">${ICONS.addUser}<span>Save Contact</span></button>`
+      : '';
+
+    const centerMap = {
+      bio:     renderBioBlock(profile, dc, false),
+      contact: renderContactsBlock(profile, dc, opts, false),
+      links:   renderLinksBlock(profile, dc, false),
+      skills:  renderSkillsBlock(profile, dc, false),
+      gallery: renderGalleryBlock(profile, dc, false),
+    };
+    const orderedCenter = orderBlocks(dc, centerMap, ['identity', 'socials', 'qr', 'cta', 'branding']);
 
     return `
       <div ${cardShellAttrs('landscape_16_9', profile, layout, dc, opts)}>
@@ -514,30 +785,34 @@
           <div class="cd-layout-landscape">
             <div class="cd-landscape-left" data-cd-block="identity" style="${offsetStyle(dc, 'identity')}">
               ${renderAvatarHtml(profile, dc)}
-              <span class="cd-brand-stamp">CARDLY ID</span>
-            </div>
-            <div class="cd-landscape-center">
-              <div>
+              <div class="cd-landscape-id-meta">
                 ${renderNameHtml(profile, dc.show.badge !== false)}
-                ${roleLine ? `<div class="cd-role">${esc(roleLine)}</div>` : ''}
+                ${profile.roleDisplay ? `<div class="cd-role">${esc(profile.roleDisplay)}</div>` : ''}
+                ${profile.subtitleDisplay ? `<div class="cd-subrole">${esc(profile.subtitleDisplay)}</div>` : ''}
+                ${showCompany ? `<div class="cd-company-row">${inlineLogo ? `<img src="${esc(profile.logo)}" alt="">` : ''}<span>${esc(profile.company)}</span></div>` : ''}
               </div>
-              ${bioHtml}
-              ${renderSkillsBlock(profile, dc, 5, false)}
-              ${renderContactsBlock(profile, dc, opts, 3, false)}
               ${renderSocialsBlock(profile, dc, false)}
+              ${savePill}
+            </div>
+            <div class="cd-landscape-center cd-scroll-zone">
+              ${orderedCenter}
             </div>
             <div class="cd-landscape-right">
-              ${renderQrBlock(profile, dc, 'Scan Profile')}
-              <span class="cd-brand-stamp" style="letter-spacing:.02em;text-transform:none">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+              <span class="cd-brand-stamp">SCAN PROFILE</span>
+              ${renderQrBlock(profile, dc, false)}
+              <span class="cd-url-pill" title="${esc(profile.cardUrl)}">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
             </div>
           </div>
         </div>
       </div>`;
   }
 
+  /* 6. Dual-Sided 3D Card (16:10 Front & Back) — Complete Two-Face Identity */
   function buildDual3D(profile, layout, dc, opts) {
     const frontCenter = (dc.frontAlign || dc.align) === 'center';
-    const roleText = profile.designation || profile.tagline;
+    const savePill = opts.onSaveContact
+      ? `<button type="button" class="cd-cta-btn cd-cta-btn--sm" data-cd-save="1">${ICONS.addUser}<span>Save Contact</span></button>`
+      : '';
 
     const frontFace = `
       <div class="cd-3d-face cd-3d-face--front" data-face="front">
@@ -551,17 +826,22 @@
                   ? `<img class="cd-logo-img" src="${esc(profile.logo)}" alt="${esc(profile.company || 'Logo')}" style="--cd-logo-scale:${Number(dc.logoScale || 1)}">`
                   : (profile.company ? `<span class="cd-company-row" style="margin:0">${esc(profile.company)}</span>` : '')}
               </div>
-              <div class="cd-dual-front-main ${frontCenter ? 'cd-dual-front-main--center' : ''}" data-cd-block="identity" style="${offsetStyle(dc, 'identity')}">
-                ${renderAvatarHtml(profile, dc)}
-                <div class="cd-id-text">
-                  ${renderNameHtml(profile, dc.show.badge !== false)}
-                  ${roleText ? `<div class="cd-role">${esc(roleText)}</div>` : ''}
-                  ${profile.company ? `<div class="cd-company-row"><span>${esc(profile.company)}</span></div>` : ''}
+              <div class="cd-dual-front-body cd-scroll-zone ${frontCenter ? 'cd-dual-front-body--center' : ''}">
+                <div class="cd-dual-front-main ${frontCenter ? 'cd-dual-front-main--center' : ''}" data-cd-block="identity" style="${offsetStyle(dc, 'identity')}">
+                  ${renderAvatarHtml(profile, dc)}
+                  <div class="cd-id-text">
+                    ${renderNameHtml(profile, dc.show.badge !== false)}
+                    ${profile.roleDisplay ? `<div class="cd-role">${esc(profile.roleDisplay)}</div>` : ''}
+                    ${profile.subtitleDisplay ? `<div class="cd-subrole">${esc(profile.subtitleDisplay)}</div>` : ''}
+                    ${profile.company ? `<div class="cd-company-row"><span>${esc(profile.company)}</span></div>` : ''}
+                  </div>
                 </div>
+                ${renderBioBlock(profile, dc, frontCenter)}
+                ${renderSkillsBlock(profile, dc, frontCenter)}
               </div>
               <div class="cd-dual-front-foot" data-cd-block="branding" style="${offsetStyle(dc, 'branding')}">
-                <span class="cd-brand-stamp" style="letter-spacing:.04em;text-transform:none">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
-                <span class="cd-brand-stamp">TAP OR FLIP FOR CONTACT →</span>
+                <span class="cd-url-pill" title="${esc(profile.cardUrl)}">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+                <button type="button" class="cd-dual-flip-hint" data-cd-inline-flip="1">Flip for Contact, Links &amp; QR →</button>
               </div>
             </div>
           </div>
@@ -574,17 +854,23 @@
           ${renderBgLayers(profile, layout)}
           <div class="cd-inner">
             <div class="cd-dual-back">
-              <div class="cd-dual-back-left">
-                <div>
-                  <span class="cd-brand-stamp">DIRECT CONTACT &amp; LINKS</span>
-                  <div style="font-weight:700;font-size:clamp(14px,3.2cqw,20px);margin-top:4px">${esc(profile.name)}</div>
+              <div class="cd-dual-back-left cd-scroll-zone">
+                <div class="cd-dual-back-head">
+                  <div>
+                    <span class="cd-brand-stamp">DIRECT CONTACT &amp; LINKS</span>
+                    <div class="cd-dual-back-name">${esc(profile.name)}</div>
+                  </div>
+                  ${savePill}
                 </div>
-                ${renderContactsBlock(profile, dc, opts, 5, true)}
+                ${renderContactsBlock(profile, dc, opts, false)}
+                ${renderLinksBlock(profile, dc, false)}
+                ${renderGalleryBlock(profile, dc, false)}
                 ${renderSocialsBlock(profile, dc, false)}
               </div>
               <div class="cd-dual-back-right">
                 ${renderQrBlock(profile, dc, 'Scan to Save')}
-                <span class="cd-brand-stamp" style="letter-spacing:.03em;text-transform:none">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+                <span class="cd-url-pill" title="${esc(profile.cardUrl)}">${esc(cleanUrlDisplay(profile.cardUrl))}</span>
+                <button type="button" class="cd-dual-flip-hint" data-cd-inline-flip="1">← Front Side</button>
               </div>
             </div>
           </div>
@@ -599,6 +885,30 @@
           ${backFace}
         </div>
       </div>`;
+  }
+
+  /* ---- Built-in Accessible Lightbox for Gallery Thumbnails ---- */
+  function openGalleryLightbox(src, alt) {
+    const existing = document.getElementById('cdLightboxModal');
+    if (existing) existing.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'cdLightboxModal';
+    wrap.className = 'c2-modal-backdrop';
+    wrap.innerHTML = `
+      <div class="cd-lightbox" role="dialog" aria-modal="true" aria-label="${esc(alt || 'Gallery image')}">
+        <button type="button" class="c2-modal__close cd-lightbox__close" aria-label="Close image">✕</button>
+        <img src="${esc(src)}" alt="${esc(alt || 'Gallery image')}">
+      </div>`;
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      wrap.remove();
+    };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    wrap.addEventListener('click', e => { if (e.target === wrap) close(); });
+    wrap.querySelector('.cd-lightbox__close').addEventListener('click', close);
+    document.body.appendChild(wrap);
+    wrap.querySelector('.cd-lightbox__close').focus();
   }
 
   /* ---- Mount QR Codes + Interactive Handlers ---- */
@@ -647,7 +957,17 @@
       });
     }
 
-    // 5. Dual-Sided 3D Flip Wiring (Button + Touch Swipe + Keyboard + Inert Face Management)
+    // 5. Gallery Lightbox clicks
+    container.querySelectorAll('[data-cd-gallery-src]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        if (opts.editable) return;
+        e.preventDefault();
+        const img = btn.querySelector('img');
+        openGalleryLightbox(btn.getAttribute('data-cd-gallery-src'), img ? img.alt : profile.name);
+      });
+    });
+
+    // 6. Dual-Sided 3D Flip Wiring (Button + Inline Hint + Touch Swipe + Keyboard + Inert Face Management)
     if (dimKey === 'dual_16_10') {
       const scene = container.querySelector('.cd-3d-scene');
       const flipBtn = container.querySelector('[data-cd-flip-btn]');
@@ -679,15 +999,22 @@
 
       if (flipBtn) {
         flipBtn.addEventListener('click', () => {
-          const next = !scene.classList.contains('is-flipped');
-          applyFlipState(next, true);
+          applyFlipState(!scene.classList.contains('is-flipped'), true);
         });
       }
+
+      container.querySelectorAll('[data-cd-inline-flip]').forEach(ib => {
+        ib.addEventListener('click', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          applyFlipState(!scene.classList.contains('is-flipped'), true);
+        });
+      });
 
       if (scene) {
         scene.addEventListener('keydown', e => {
           if (e.target !== scene) return;
-          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+          if (e.key === 'Enter' || e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();
             const next = e.key === 'ArrowRight' ? true : (e.key === 'ArrowLeft' ? false : !scene.classList.contains('is-flipped'));
             applyFlipState(next, true);
@@ -711,7 +1038,7 @@
       }
     }
 
-    // 6. Editor Drag-to-Position Blocks
+    // 7. Editor Drag-to-Position Blocks
     if (opts.editable && typeof opts.onOffsetChange === 'function') {
       const cardEl = container.querySelector('.cd-card');
       const dc = layout.dimensions[dimKey] || defaultDimConfig(dimKey);
@@ -762,10 +1089,6 @@
 
   /**
    * Render a card in a specific dimension into `container`.
-   * @param {HTMLElement} container
-   * @param {object} rawCard
-   * @param {object} rawLayout
-   * @param {object} opts { dimension, flipped, editable, maskPrivate, onFlip, onSocialClick, onSaveContact, onOffsetChange }
    */
   function render(container, rawCard, rawLayout, opts) {
     if (!container) return;
@@ -792,12 +1115,12 @@
           ${ICONS.flip}
           <span>${opts.flipped ? 'Flip to Front' : 'Flip to Back'}</span>
         </button>
-        <span class="cd-flip-side-pill" data-cd-side-pill>${opts.flipped ? 'Showing: Back' : 'Showing: Front'}</span>
+        <span class="cd-flip-side-pill" data-cd-side-pill role="status" aria-atomic="true">${opts.flipped ? 'Showing: Back' : 'Showing: Front'}</span>
       </div>` : '';
 
     container.innerHTML = `
       <div class="cd-viewport">
-        <div class="cd-frame cd-frame--${esc(dimKey)}">
+        <div class="cd-frame cd-frame--${esc(dimKey)} ${opts.fluidMobile && dimKey === 'mobile_9_16' ? 'cd-frame--fluid' : ''}">
           ${cardHtml}
         </div>
         ${flipControls}
@@ -837,6 +1160,7 @@
     normalizeProfile,
     resolveColors,
     resolveSurface,
+    ensureContrastPair,
     render,
     renderSwitcher,
   };

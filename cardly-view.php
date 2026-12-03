@@ -218,25 +218,60 @@ if (!function_exists('cx_link_attrs')) {
     }
 }
 
-$useCustomDimStage = ($initialDim !== 'mobile_9_16') || (($layout['themePreset'] ?? 'glassmorphism') !== 'glassmorphism');
-
 require __DIR__ . '/includes/header.php';
 ?>
 <style>
-body.cardly-page{--c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>}
-.cx__top{z-index:15}
-.cx.cx--wide-dim{max-width:820px;transition:max-width .28s ease}
-.cx__dim-bar{padding:72px 16px 10px;display:flex;justify-content:center;position:relative;z-index:8;pointer-events:none}
+body.cardly-page{
+  --c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>;
+  background:
+    radial-gradient(ellipse 75% 48% at 50% 0%, color-mix(in srgb, var(--c1) 24%, transparent), transparent 70%),
+    radial-gradient(ellipse 65% 45% at 85% 95%, color-mix(in srgb, var(--c2) 18%, transparent), transparent 70%),
+    #060913;
+  min-height:100vh;
+}
+.cx.cx--stage{
+  max-width:920px;margin:0 auto;padding:0 0 110px;
+  background:transparent;border:none;box-shadow:none;overflow:visible;min-height:100vh;
+}
+.cx--stage .cx__top{
+  position:sticky;top:0;z-index:20;max-width:920px;margin:0 auto;
+  padding:14px 18px 8px;
+}
+.cx__dim-bar{padding:6px 16px 12px;display:flex;justify-content:center;position:relative;z-index:12;pointer-events:none}
 .cx__dim-bar > *{pointer-events:auto}
-.cx__dim-stage{padding:8px 18px 18px}
-.cx__company-chip{display:inline-flex;align-items:center;gap:7px;margin-top:10px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:700}
-.cx__company-chip img{height:18px;width:auto;border-radius:4px;object-fit:contain}
+.cx__dim-stage{padding:4px 16px 18px}
+.cx__companion{max-width:540px;margin:6px auto 0;padding:0 16px}
+.cx__quick-actions{display:grid;grid-template-columns:1fr auto;gap:10px;margin-bottom:14px}
+.cx__quick-save{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  padding:14px 20px;border-radius:16px;font-weight:700;font-size:15px;color:#fff;
+  background:linear-gradient(135deg, var(--c1), var(--c2));
+  border:1px solid rgba(255,255,255,.18);
+  box-shadow:0 12px 30px -8px color-mix(in srgb, var(--c1) 48%, transparent);
+  transition:transform .16s ease, filter .16s ease;
+}
+.cx__quick-save:hover{transform:translateY(-1px);filter:brightness(1.07)}
+.cx__quick-share{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 18px;border-radius:16px;font-weight:700;font-size:14.5px;color:#f8fafc;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);cursor:pointer;
+  transition:background .16s ease, transform .16s ease;
+}
+.cx__quick-share:hover{background:rgba(255,255,255,.14);transform:translateY(-1px)}
+.cx__ssr-fallback{
+  max-width:440px;margin:0 auto;padding:28px 24px;border-radius:24px;
+  background:rgba(15,23,42,.82);border:1px solid rgba(255,255,255,.14);
+}
+@media (max-width:480px){
+  .cx__quick-actions{grid-template-columns:1fr}
+}
 </style>
 <?php if ($isPrivate): ?>
 <div class="cx__private" role="status"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg> Private: only you can see this card. <a href="<?= eattr(cardly_link($slug . '/edit') . ($kToken !== '' ? '?k=' . rawurlencode($kToken) : '')) ?>">Edit &amp; Share</a></div>
 <?php endif; ?>
 
-<div class="cx <?= $useCustomDimStage && $initialDim !== 'mobile_9_16' ? 'cx--wide-dim' : '' ?>" style="--c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>"
+<div class="cx cx--stage" style="--c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>"
      data-card-url="<?= eattr($cardUrl) ?>" data-qr-url="<?= eattr($qrUrl) ?>" data-template="<?= eattr($card['template'] ?? 'default') ?>"
      data-name="<?= eattr($name) ?>" data-tagline="<?= eattr($card['tagline'] ?? '') ?>"
      data-photo="<?= eattr($card['photo'] ?? '') ?>" data-cover="<?= eattr($card['cover'] ?? '') ?>"
@@ -263,28 +298,15 @@ body.cardly-page{--c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>}
     <!-- Multi-Dimensional Switcher -->
     <div class="cx__dim-bar" id="cxDimSwitcher"></div>
 
-    <!-- Dedicated Multi-Dimensional Card Stage (active for Classic, Square, Portrait, Landscape, Dual 3D, or custom themes) -->
-    <section class="cx__dim-stage" id="cxDimStage" <?= $useCustomDimStage ? '' : 'hidden' ?>></section>
-
-    <!-- Classic Immersive Mobile Hero (shown in default Mobile 9:16 Glass view) -->
-    <section class="cx__hero" id="cxTop" <?= $useCustomDimStage ? 'hidden' : '' ?> style="margin-top:-64px">
-      <?php if ($hero): ?><div class="cx__hero-bg" style="background-image:url('<?= eattr($hero) ?>')"></div><?php endif; ?>
-      <div class="cx__hero-scrim"></div>
-      <div class="cx__hero-in" style="padding-top:110px">
-        <h1 class="cx__name"><?= e($firstPart) ?><?php if ($lastWord): ?><br><span class="cx__grad"><?= e($lastWord) ?></span><?php endif; ?>
-          <span class="cx__badge" title="<?= !empty($card['verified']) ? 'Verified Cardly identity' : 'Cardly member' ?>" role="img" aria-label="<?= !empty($card['verified']) ? 'Verified Cardly identity' : 'Cardly member' ?>"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><defs><linearGradient id="vg" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse"><stop stop-color="#38bdf8"/><stop offset=".45" stop-color="#1d9bf0"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><path fill="url(#vg)" d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12z"/><path d="M8 12.3l2.6 2.6L16.2 9.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </h1>
-        <?php if ($card['designation'] || $card['tagline']): ?>
-          <div class="cx__role"><?= e($card['designation'] ?: $card['tagline']) ?></div>
+    <!-- Unified Multi-Dimensional Card Stage (hydrates all 6 dimensions with consistent colors & full profile data; includes semantic SSR fallback for crawlers & no-JS) -->
+    <section class="cx__dim-stage" id="cxDimStage">
+      <article class="cx__ssr-fallback" id="cxTop">
+        <h1 class="cx__name" style="font-size:clamp(28px,7vw,42px)"><?= e($firstPart) ?><?php if ($lastWord): ?> <span class="cx__grad"><?= e($lastWord) ?></span><?php endif; ?></h1>
+        <?php if ($card['tagline'] || $card['designation']): ?>
+          <div class="cx__role"><?= e($card['tagline'] ?: $card['designation']) ?></div>
         <?php endif; ?>
-        <?php if ($card['company'] || $card['logo']): ?>
-          <div class="cx__company-chip">
-            <?php if ($card['logo']): ?><img src="<?= eattr($card['logo']) ?>" alt=""><?php endif; ?>
-            <?php if ($card['company']): ?><span><?= e($card['company']) ?></span><?php endif; ?>
-          </div>
-        <?php endif; ?>
+        <?php if ($card['company']): ?><div class="muted" style="margin-top:6px;font-weight:700"><?= e($card['company']) ?></div><?php endif; ?>
         <?php if (!empty($sec['about']) && $card['about']): ?><p class="cx__quote"><?= e($card['about']) ?></p><?php endif; ?>
-
         <?php if (!empty($sec['socials']) && $socials): ?>
         <div class="cx__socials">
           <?php foreach ($socialDefs as $net): if (!empty($socials[$net])): ?>
@@ -292,78 +314,24 @@ body.cardly-page{--c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>}
           <?php endif; endforeach; ?>
         </div>
         <?php endif; ?>
-      </div>
+      </article>
     </section>
 
-    <!-- Body: link blocks -->
-    <div class="cx__body">
-      <div id="cxWork">
-        <?php if ($cta): ?>
-          <a class="cx__link cx__link--primary" data-social-net="cta"<?= cx_link_attrs($cta['url']) ?>>
-            <span class="cx__link-ic"><?= cardly_icon_svg($cta['icon']) ?></span>
-            <span class="cx__link-tx"><b><?= e($cta['label']) ?></b><small><?= e($cta['sub']) ?></small></span>
-            <span class="cx__link-ch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
-          </a>
-        <?php endif; ?>
-
-        <?php /* Primary Smart Save to Contacts Action */ ?>
-        <a class="cx__link" href="<?= eattr(cardly_link($slug . '/contact') . ($kToken !== '' ? '?k=' . rawurlencode($kToken) : '')) ?>" data-smart-save="1">
-          <span class="cx__link-ic"><?= cardly_icon_svg('addcontact') ?></span>
-          <span class="cx__link-tx"><b>Save Contact</b><small>Phone, Google Contacts, Cardly or .vcf</small></span>
-          <span class="cx__link-ch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
+    <!-- Companion Action Bar & Interactive Map -->
+    <div class="cx__companion" id="cxWork">
+      <div class="cx__quick-actions">
+        <a class="cx__quick-save" href="<?= eattr(cardly_link($slug . '/contact') . ($kToken !== '' ? '?k=' . rawurlencode($kToken) : '')) ?>" data-smart-save="1">
+          <?= cardly_icon_svg('addcontact') ?>
+          <span>Save Contact to Phone / Google</span>
         </a>
-
-        <?php
-        $contactLinks = [];
-        if (!empty($sec['contact'])) {
-            if (!empty($c['whatsapp'])) $contactLinks[] = ['WhatsApp', 'Message me', 'https://wa.me/' . preg_replace('/[^0-9]/', '', $c['whatsapp']), 'phone', 'whatsapp'];
-            if (!empty($c['phone']))    $contactLinks[] = ['Call', 'Tap to call', 'tel:' . preg_replace('/[^0-9+]/', '', $c['phone']), 'phone', 'phone'];
-            if (!empty($c['phone2']))   $contactLinks[] = ['Work / Secondary Phone', 'Tap to call', 'tel:' . preg_replace('/[^0-9+]/', '', $c['phone2']), 'phone', 'phone'];
-            if (!empty($c['email']))    $contactLinks[] = ['Email', 'Tap to email', 'mailto:' . $c['email'], 'link', 'email'];
-            if (!empty($c['website']))  $contactLinks[] = ['Website', preg_replace('~^https?://(www\.)?~i', '', rtrim($c['website'], '/')), $c['website'], 'laptop', 'website'];
-        }
-        if (!empty($sec['portfolio']) && !empty($card['portfolio'])) {
-            $contactLinks[] = ['Portfolio', preg_replace('~^https?://(www\.)?~i', '', rtrim($card['portfolio'], '/')), $card['portfolio'], 'briefcase', 'portfolio'];
-        }
-        foreach ($contactLinks as $cl): ?>
-          <a class="cx__link" data-social-net="<?= eattr($cl[4]) ?>"<?= cx_link_attrs($cl[2]) ?>>
-            <span class="cx__link-ic cx__link-ic--soft"><?= cardly_icon_svg($cl[3]) ?></span>
-            <span class="cx__link-tx"><b><?= e($cl[0]) ?></b><small><?= e($cl[1]) ?></small></span>
-            <span class="cx__link-ch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
-          </a>
-        <?php endforeach; ?>
-
-        <?php if (!empty($sec['links']) && !empty($card['links'])): foreach ($card['links'] as $lnk): ?>
-          <a class="cx__link" href="<?= eattr($lnk['url']) ?>" data-social-net="link" target="_blank" rel="noopener">
-            <span class="cx__link-ic cx__link-ic--soft"><?= cardly_icon_svg('link') ?></span>
-            <span class="cx__link-tx"><b><?= e($lnk['label']) ?></b><small><?= e(preg_replace('~^https?://~', '', $lnk['url'])) ?></small></span>
-            <span class="cx__link-ch"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span>
-          </a>
-        <?php endforeach; endif; ?>
+        <button type="button" class="cx__quick-share" id="cardlyQuickExport">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M4 20h16"/></svg>
+          <span>Export Card</span>
+        </button>
       </div>
-
-      <?php if (!empty($sec['skills']) && !empty($card['skills'])): ?>
-        <div class="cx__chips"><?php foreach ($card['skills'] as $sk): ?><span class="cx__chip"><?= e($sk) ?></span><?php endforeach; ?></div>
-      <?php endif; ?>
-
-      <?php if (!empty($sec['gallery']) && !empty($card['gallery'])): ?>
-        <div class="cx__gallery"><?php foreach ($card['gallery'] as $g): ?><img src="<?= eattr($g) ?>" alt="Gallery" loading="lazy"><?php endforeach; ?></div>
-      <?php endif; ?>
 
       <?php if (!empty($sec['map']) && !empty($c['address'])): ?>
-        <iframe class="cx__map" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($c['address']) ?>&output=embed" title="Map"></iframe>
-      <?php endif; ?>
-
-      <?php if (!empty($sec['qr'])): ?>
-      <!-- QR card -->
-      <div class="cx__qr" id="cxInfo">
-        <div class="cx__qr-code" id="cardlyQr"></div>
-        <div class="cx__qr-tx">
-          <b>Scan to connect</b>
-          <span><?= e(preg_replace('~^https?://~', '', $cardUrl)) ?></span>
-          <small>Open this link to view my card</small>
-        </div>
-      </div>
+        <iframe class="cx__map" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($c['address']) ?>&output=embed" title="Location map for <?= eattr($name) ?>"></iframe>
       <?php endif; ?>
 
       <div class="cx__foot">Made with <b>Cardly</b> · One Identity. Multiple Dimensions.</div>
