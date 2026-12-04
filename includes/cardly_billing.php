@@ -361,3 +361,61 @@ function cardly_setting_set(string $k, string $v): void
         $pdo->prepare('INSERT INTO cardly_settings (k, v) VALUES (?, ?)')->execute([$k, $v]);
     }
 }
+
+/* ------------------------------------------------------------ proof uploads */
+
+/** Private folder for payment screenshots. Never served to the web. */
+function cardly_proofs_dir(): string
+{
+    $dir = UPLOADS_PATH . '/cardly/proofs';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    if (!is_file($dir . '/.htaccess')) {
+        @file_put_contents($dir . '/.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+    }
+    if (!is_file($dir . '/index.html')) {
+        @file_put_contents($dir . '/index.html', '');
+    }
+    return $dir;
+}
+
+/** Public folder for the owner's payment QR images (shown on /upgrade). */
+function cardly_paymedia_dir(): string
+{
+    $dir = UPLOADS_PATH . '/cardly/paymedia';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    return $dir;
+}
+
+/**
+ * Validate and store an uploaded image (JPEG, PNG or WebP, at most 5 MB) under
+ * a random name. Returns the stored file name, or null if the file is refused.
+ */
+function cardly_store_image_upload(array $file, string $dir): ?string
+{
+    if ((int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+        return null;
+    }
+    $tmp = (string) ($file['tmp_name'] ?? '');
+    $size = (int) ($file['size'] ?? 0);
+    if ($tmp === '' || !is_file($tmp) || $size <= 0 || $size > 5 * 1024 * 1024) {
+        return null;
+    }
+    $info = @getimagesize($tmp);
+    $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+    if ($ext === null) {
+        return null;
+    }
+    $name = bin2hex(random_bytes(16)) . '.' . $ext;
+    $dest = $dir . '/' . $name;
+    $ok = is_uploaded_file($tmp) ? @move_uploaded_file($tmp, $dest) : @copy($tmp, $dest);
+    return $ok ? $name : null;
+}
+
+function cardly_store_proof(array $file): ?string
+{
+    return cardly_store_image_upload($file, cardly_proofs_dir());
+}

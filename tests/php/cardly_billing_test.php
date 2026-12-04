@@ -57,5 +57,23 @@ return [
     'settings round-trip' => function () { billing_test_db();
         cardly_setting_set('pay_note', 'Bank: NIC Asia'); cardly_setting_set('pay_note', 'Bank: Global IME');
         assert_same('Bank: Global IME', cardly_setting_get('pay_note')); },
+    'proof upload rejects non-images' => function () {
+        $tmp = tempnam(sys_get_temp_dir(), 'prf');
+        file_put_contents($tmp, '<?php echo 1;');
+        $r = cardly_store_proof(['tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmp), 'name' => 'x.png']);
+        @unlink($tmp);
+        assert_same(null, $r);
+    },
+    'proofs dir denies web access' => function () {
+        $tmp = tempnam(sys_get_temp_dir(), 'prf');
+        $im = imagecreatetruecolor(1, 1);
+        imagepng($im, $tmp);
+        $name = cardly_store_proof(['tmp_name' => $tmp, 'error' => UPLOAD_ERR_OK, 'size' => filesize($tmp), 'name' => 'p.png']);
+        @unlink($tmp);
+        $dir = UPLOADS_PATH . '/cardly/proofs';
+        if ($name) { @unlink($dir . '/' . $name); }
+        assert_same([true, true], [is_string($name) && (bool) preg_match('/^[a-f0-9]{32}\.png$/', $name),
+            str_contains((string) @file_get_contents($dir . '/.htaccess'), 'Require all denied')]);
+    },
     'upgrade is a reserved card link' => fn() => assert_same(true, in_array('upgrade', cardly_reserved(), true)),
 ];

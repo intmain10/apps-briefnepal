@@ -15,7 +15,7 @@ $isPost = ($_SERVER['REQUEST_METHOD'] === 'POST');
 
 /* Only allow redirecting back to a local Cardly path (no open redirects). */
 $rawNext = (string) ($_GET['next'] ?? $_POST['next'] ?? '');
-$next = (preg_match('~^/(?:cardly(?:/[a-z0-9/_-]*)?|contacts|dashboard|new)(?:\?[a-z0-9_=&-]+)?$~', $rawNext) && strpos($rawNext, '//') === false)
+$next = (preg_match('~^/(?:cardly(?:/[a-z0-9/_-]*)?|contacts|dashboard|new|upgrade)(?:\?[a-z0-9_=&-]+)?$~', $rawNext) && strpos($rawNext, '//') === false)
     ? $rawNext : '';
 
 function cardly_flash(string $msg): void
