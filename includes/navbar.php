@@ -11,6 +11,19 @@ declare(strict_types=1);
 if (cardly_is_host()):
     $cUser = function_exists('cardly_current_user') ? cardly_current_user() : null;
     $cAccounts = function_exists('cardly_accounts_enabled') && cardly_accounts_enabled();
+    $cPendingEx = ($cAccounts && $cUser && function_exists('cardly_pending_exchange_count'))
+        ? cardly_pending_exchange_count((int) $cUser['id']) : 0;
+    // One list of links, shown inline on wide screens and in the menu on phones.
+    $cLinks = [['blog', 'Blog', 0], ['about', 'About', 0]];
+    if ($cAccounts && $cUser) {
+        array_push($cLinks, ['dashboard', 'My cards', 0], ['contacts', 'Contacts', $cPendingEx], ['logout', 'Sign out', 0]);
+    } elseif ($cAccounts) {
+        $cLinks[] = ['login', 'Sign in', 0];
+    }
+    $cLinkHtml = static function (array $l, string $class): string {
+        $badge = $l[2] > 0 ? ' <span class="c2-ws-badge">' . (int) $l[2] . '</span>' : '';
+        return '<a href="' . eattr(cardly_link($l[0])) . '" class="' . $class . '">' . e($l[1]) . $badge . '</a>';
+    };
 ?>
 <header class="navbar navbar--cardly" id="navbar">
   <div class="container navbar__inner">
@@ -19,24 +32,20 @@ if (cardly_is_host()):
       <span class="brand__name">Cardly</span>
     </a>
     <div class="navbar__actions">
-      <a href="<?= eattr(cardly_link('blog')) ?>" class="navbar__link navbar__link--extra">Blog</a>
-      <a href="<?= eattr(cardly_link('about')) ?>" class="navbar__link navbar__link--extra">About</a>
-      <?php if ($cAccounts && $cUser):
-        $cPendingEx = function_exists('cardly_pending_exchange_count') ? cardly_pending_exchange_count((int) $cUser['id']) : 0;
-      ?>
-        <a href="<?= eattr(cardly_link('dashboard')) ?>" class="navbar__link">My cards</a>
-        <a href="<?= eattr(cardly_link('contacts')) ?>" class="navbar__link">Contacts<?php if ($cPendingEx > 0): ?> <span class="c2-ws-badge"><?= (int) $cPendingEx ?></span><?php endif; ?></a>
-        <a href="<?= eattr(cardly_link('logout')) ?>" class="navbar__link navbar__link--extra">Sign out</a>
-      <?php elseif ($cAccounts): ?>
-        <a href="<?= eattr(cardly_link('login')) ?>" class="navbar__link">Sign in</a>
-      <?php endif; ?>
+      <?php foreach ($cLinks as $l) echo $cLinkHtml($l, 'navbar__link'); ?>
       <a class="btn btn--primary btn--sm" href="<?= eattr(cardly_link('new')) ?>">Create card</a>
       <button class="icon-btn theme-toggle" id="themeToggle" aria-label="Toggle dark mode" title="Toggle theme">
         <?= icon_svg('sun', 'icon icon-sun') ?>
         <?= icon_svg('moon', 'icon icon-moon') ?>
       </button>
+      <button class="icon-btn navbar__burger<?= $cPendingEx > 0 ? ' navbar__burger--dot' : '' ?>" id="navBurger" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu">
+        <?= icon_svg('menu', 'icon') ?>
+      </button>
     </div>
   </div>
+  <nav class="mobile-menu" id="mobileMenu" aria-label="Cardly menu" hidden>
+    <?php foreach ($cLinks as $l) echo $cLinkHtml($l, 'mobile-menu__link'); ?>
+  </nav>
 </header>
 <?php return; endif; ?>
 <?php

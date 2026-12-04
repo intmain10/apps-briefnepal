@@ -71,7 +71,7 @@
 /* ------------------------------------------------------------- Builder */
 .cardly-topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 16px 0; position: sticky; top: var(--nav-h); background: var(--bg); z-index: 20; border-bottom: 1px solid var(--border); }
 .cardly-topbar a { color: var(--accent); }
-.cardly-topbar__actions { display: flex; gap: 8px; }
+.cardly-topbar__actions { display: flex; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cardly-editor { display: grid; grid-template-columns: 1fr 380px; gap: 26px; align-items: start; padding: 20px 0 60px; }
 .cardly-form { min-width: 0; }
 .cardly-grp { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; }
@@ -300,11 +300,19 @@ body.cardly-page { background: #050509; }
 
 /* Cardly top bar on phones: keep Sign in + Create card on one line. */
 .navbar--cardly .navbar__link { white-space: nowrap; }
+/* Phones: links move into the menu (burger); the bar keeps logo, Create card,
+   theme toggle and the menu button. body.is-cardly prefix out-ranks
+   "body.is-cardly .navbar__link { display: inline-flex }" further down. */
+.navbar--cardly .navbar__burger { display: none; }
+@media (min-width: 601px) { .navbar--cardly .mobile-menu { display: none; } }
 @media (max-width: 600px) {
-  .navbar--cardly .navbar__link--extra { display: none; }
-  .navbar--cardly .navbar__actions { gap: 2px; }
-  .navbar--cardly .navbar__link { padding-left: 10px; padding-right: 10px; }
-  .navbar--cardly .btn--sm { padding-left: 12px; padding-right: 12px; }
+  body.is-cardly .navbar--cardly .navbar__actions .navbar__link { display: none; }
+  body.is-cardly .navbar--cardly .navbar__burger { display: grid; position: relative; }
+  .navbar--cardly .navbar__actions { gap: 4px; margin-left: auto; }
+  .navbar--cardly .brand { flex-shrink: 0; }
+  .navbar--cardly .btn--sm { padding-left: 12px; padding-right: 12px; white-space: nowrap; }
+  .navbar--cardly .mobile-menu__link .c2-ws-badge { margin-left: 6px; }
+  .navbar__burger--dot::after { content: ""; position: absolute; top: 7px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #ef4444; }
 }
 @media (max-width: 360px) {
   .navbar--cardly .brand__name { display: none; }
@@ -806,8 +814,11 @@ body.is-cardly .cardly-hero > .container > *:nth-child(n+5) { animation-delay: .
   grid-template-columns: minmax(0, 1.05fr) minmax(360px, 0.95fr);
   gap: 28px;
 }
+/* minmax(0, 1fr) + min-width: 0 let wide rows (tabs, tiles) scroll inside the
+   column instead of stretching the page past the phone screen. */
+.cardly-editor.c2-studio > * { min-width: 0; }
 @media (max-width: 960px) {
-  .cardly-editor.c2-studio { grid-template-columns: 1fr; }
+  .cardly-editor.c2-studio { grid-template-columns: minmax(0, 1fr); }
 }
 
 .c2-tabs {

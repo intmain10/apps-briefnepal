@@ -4,6 +4,7 @@ const path = require('path');
 
 module.exports = defineConfig({
   testDir: './e2e',
+  globalSetup: require.resolve('./global-setup'),
   timeout: 30000,
   workers: 1,
   reporter: 'list',
