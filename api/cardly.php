@@ -110,7 +110,7 @@ function cardly_authorize(): array
     $isOwner = $user && cardly_user_owns($card, (int) $user['id']);
     $hasToken = cardly_verify_token($card, $token);
     if (!$isOwner && !$hasToken) {
-        json_error('You are not authorised to edit this card.', 403);
+        json_error('You are not authorized to edit this card.', 403);
     }
     // A signed-in user editing their (unowned, token-held) card claims it.
     if ($user && $hasToken && empty($card['userId'])) {
@@ -179,8 +179,12 @@ function cardly_sanitize_incoming_profile(string $slug, array $card, array $inco
 
     $inS = is_array($incoming['socials'] ?? null) ? $incoming['socials'] : [];
     $card['socials'] = [];
-    foreach (['instagram', 'linkedin', 'x', 'facebook', 'github', 'youtube', 'spotify'] as $net) {
+    foreach (['instagram', 'linkedin', 'x', 'facebook', 'github', 'youtube', 'tiktok', 'spotify'] as $net) {
         $card['socials'][$net] = $url($inS[$net] ?? '');
+    }
+
+    if (array_key_exists('hideBranding', $incoming)) {
+        $card['hideBranding'] = (bool) $incoming['hideBranding'];
     }
 
     $card['skills'] = array_values(array_filter(array_map(

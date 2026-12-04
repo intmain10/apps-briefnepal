@@ -23,8 +23,8 @@ $proofAvatars = array_slice(array_values(array_filter(
 $ph = ph_post_stats((string) PH_POST_ID);
 
 $page = [
-    'title'       => 'Cardly, Create a Free Digital Business Card',
-    'description' => 'Cardly, build a beautiful digital business card in minutes. Share one link everywhere: Instagram, LinkedIn, X, WhatsApp, resumes and email signatures. Free.',
+    'title'       => 'Cardly — Digital Business Cards & Professional Identity',
+    'description' => 'Your identity. One card. Infinite connections. Build a multi-dimensional digital business card with 12 distinct templates, 300-DPI print exports, and Smart Contact Save.',
     'canonical'   => cardly_link(),
     'is_cardly'   => true,
     'image'       => url('assets/images/cardly-og.png?v=' . OMNITOOLS_VERSION),
@@ -46,9 +46,9 @@ require __DIR__ . '/includes/header.php';
       <img class="cardly-logo cardly-logo--light" src="<?= eattr(url('assets/images/cardly-wordmark-light.png?v=' . OMNITOOLS_VERSION)) ?>" alt="Cardly" width="220" height="53">
       <img class="cardly-logo cardly-logo--dark" src="<?= eattr(url('assets/images/cardly-wordmark-dark.png?v=' . OMNITOOLS_VERSION)) ?>" alt="Cardly" width="220" height="53">
     </div>
-    <span class="hero__badge"><svg class="ico-spark" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z"/></svg> Cardly 2.0 · Multi-Dimensional Identity</span>
-    <h1>One Identity.<br><span class="grad">Multiple Dimensions.</span></h1>
-    <p class="cardly-hero__sub">Seamless Connections. Display your digital identity across 6 tailored card dimensions — including an interactive 3D dual-sided card — and save contacts to Phone, Google Contacts, or Cardly in one tap.</p>
+    <span class="hero__badge"><svg class="ico-spark" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9L12 2zm7 11l.9 2.6 2.6.9-2.6.9L19 20l-.9-2.6-2.6-.9 2.6-.9L19 13z"/></svg> Cardly Design System · 12 Distinct Identities</span>
+    <h1>Your identity. One card.<br><span class="grad">Infinite connections.</span></h1>
+    <p class="cardly-hero__sub">Present your professional identity across 12 crafted card templates, 7 adaptive dimensions — including an interactive 3D card &amp; 85×55 mm 300-DPI print export — and one-tap Smart Contact Save.</p>
     <div class="btn-row" style="justify-content:center;margin-top:26px">
       <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>" style="font-size:17px;padding:14px 28px"><?= $cardlyUser ? 'Create my card' : 'Create my free card' ?></a>
       <a class="btn btn--ghost" href="<?= eattr($liveUrl) ?>">See a live card →</a>
@@ -166,16 +166,23 @@ require __DIR__ . '/includes/header.php';
 </section>
 
 <section class="section container" id="templates">
-  <div class="section__head"><div><h2 class="section__title">Templates for everyone</h2>
-  <p class="section__desc">Pick a theme, then make it yours.</p></div></div>
+  <div class="section__head"><div><h2 class="section__title">12 Distinct Card Templates</h2>
+  <p class="section__desc">Every template features its own architectural layout, typography pairing, and visual character.</p></div></div>
   <div class="cardly-templates">
-    <?php foreach ($templates as $key => $t): if ($key === 'default') continue;
-      $img = url('assets/images/cardly-templates/' . $key . '.webp?v=' . OMNITOOLS_VERSION); ?>
+    <?php foreach ($templates as $key => $t): if (!empty($t['legacy'])) continue; ?>
       <a class="cardly-tpl" href="<?= eattr(cardly_link('new') . '?t=' . $key) ?>" style="--c1:<?= eattr($t['accent'][0]) ?>;--c2:<?= eattr($t['accent'][1]) ?>">
-        <span class="cardly-tpl__swatch">
-          <img class="cardly-tpl__img" src="<?= eattr($img) ?>" alt="<?= eattr($t['name']) ?> template" loading="lazy" decoding="async" width="480" height="300">
+        <span class="cardly-tpl__mini cardly-tpl__mini--<?= eattr($key) ?>" data-surf="<?= eattr($t['surface'] ?? 'dark') ?>" aria-hidden="true">
+          <span class="cardly-tpl__mini-head">
+            <i class="cardly-tpl__mini-av"></i>
+            <span class="cardly-tpl__mini-lines"><b></b><small></small></span>
+          </span>
+          <span class="cardly-tpl__mini-foot">
+            <span class="cardly-tpl__mini-pills"><i></i><i></i></span>
+            <i class="cardly-tpl__mini-qr"></i>
+          </span>
         </span>
         <span class="cardly-tpl__name"><?= e($t['name']) ?></span>
+        <?php if (!empty($t['desc'])): ?><span class="cardly-tpl__desc"><?= e($t['desc']) ?></span><?php endif; ?>
       </a>
     <?php endforeach; ?>
   </div>

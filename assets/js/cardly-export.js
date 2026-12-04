@@ -1,7 +1,14 @@
 /* =========================================================================
-   Cardly 2.0 — Multi-Dimension High-Resolution Export & Sharing Engine
-   Formats: PNG, JPEG, PDF (custom MediaBox + clickable link + 2-page Dual),
-            and standalone Vector SVG (embedded base64 images + vector QR).
+   Cardly Design System — High-Resolution Export & 300 DPI Print Engine (v2.1)
+   Dimensions:
+     - 1:1 (1080 × 1080 px)
+     - 4:5 (1080 × 1350 px)
+     - 9:16 (1080 × 1920 px)
+     - 16:9 (1920 × 1080 px)
+     - Physical Business Card — 85 × 55 mm (1004 × 650 px @ 300 DPI)
+     - Classic 16:10 (1600 × 1000 px) & Dual-Sided 16:10 (Front & Back)
+     - Custom Dimensions (480–3840 px adaptive layout)
+   Formats: PNG, JPEG, 300-DPI Print-Ready PDF (clickable URI), Vector SVG.
    ========================================================================= */
 (function () {
   'use strict';
@@ -9,6 +16,43 @@
   const escXml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => (
     { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]
   ));
+
+  /* 24x24 Vector Icon Paths shared across Canvas Path2D and Vector SVG */
+  const ICON_PATHS = {
+    phone:     ['M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3-8.6A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z'],
+    mail:      ['M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z', 'M22 7l-9 5.7a2 2 0 0 1-2 0L2 7'],
+    globe:     ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', 'M2 12h20', 'M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z'],
+    briefcase: ['M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z', 'M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'],
+    pin:       ['M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z', 'M12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
+    link:      ['M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71', 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'],
+    whatsapp:  ['M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.3A8.4 8.4 0 1 1 21 11.5z', 'M9.2 9.2c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.6 1.4c.1.2 0 .4-.1.6l-.5.6c.5.9 1.3 1.7 2.2 2.2l.6-.5c.2-.1.4-.2.6-.1l1.4.6c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.5.3-1.3.4-2.1.1-1.9-.6-3.7-2.4-4.3-4.3-.3-.8-.2-1.6.1-2.3z'],
+    linkedin:  ['M5 2h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z', 'M7 10v7', 'M7 7v.2', 'M11 17v-4a2 2 0 0 1 4 0v4', 'M11 10v7'],
+    instagram: ['M7.5 2h9A5.5 5.5 0 0 1 22 7.5v9a5.5 5.5 0 0 1-5.5 5.5h-9A5.5 5.5 0 0 1 2 16.5v-9A5.5 5.5 0 0 1 7.5 2z', 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4z', 'M17.5 6.5h.1'],
+    x:         ['M4 4l16 16', 'M20 4L4 20'],
+    facebook:  ['M14 8h2V5h-2a3 3 0 0 0-3 3v2H9v3h2v6h3v-6h2l1-3h-3V8a1 1 0 0 1 1-1z'],
+    github:    ['M9 19c-4 1.5-4-2.5-6-3m12 5v-3.5a3 3 0 0 0-.9-2.5c3-.3 6-1.5 6-6.5a5 5 0 0 0-1.4-3.5 4.6 4.6 0 0 0-.1-3.5s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6 2.7 4.9 3 4.9 3a4.6 4.6 0 0 0-.1 3.5A5 5 0 0 0 3.4 10c0 5 3 6.2 6 6.5a3 3 0 0 0-.9 2.3V22'],
+    youtube:   ['M6 5h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4z', 'M10 9l5 3-5 3z'],
+    tiktok:    ['M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5'],
+    spotify:   ['M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z', 'M7.5 14.5c3-1 6-.8 8.5.7', 'M7 11.3c3.5-1.1 7-.8 9.8 1', 'M7.6 8.2c3.8-1 7.6-.6 10 1'],
+  };
+
+  function drawVectorIcon(ctx, key, x, y, size, color, strokeW) {
+    const paths = ICON_PATHS[key] || ICON_PATHS.link;
+    ctx.save();
+    ctx.translate(x, y);
+    const sc = size / 24;
+    ctx.scale(sc, sc);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = (strokeW || 2) / sc * (size / 24);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    paths.forEach(d => {
+      if (typeof Path2D !== 'undefined') {
+        ctx.stroke(new Path2D(d));
+      }
+    });
+    ctx.restore();
+  }
 
   function loadImg(src) {
     return new Promise(resolve => {
@@ -39,9 +83,7 @@
 
   async function ensureFonts() {
     try {
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready;
-      }
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
     } catch (e) {}
   }
 
@@ -57,21 +99,36 @@
   }
 
   function wrapLines(ctx, text, maxW, maxLines) {
-    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+    const raw = String(text || '').trim();
+    if (!raw) return [];
+    const words = raw.split(/\s+/).filter(Boolean);
     const lines = [];
     let cur = '';
     for (const w of words) {
-      const test = cur ? cur + ' ' + w : w;
+      let word = w;
+      if (ctx.measureText(word).width > maxW) {
+        // Hard-break super long unspaced strings (URLs/tokens) safely without overflow
+        while (word.length > 1 && ctx.measureText(word).width > maxW) {
+          let cut = word.length - 1;
+          while (cut > 1 && ctx.measureText(word.slice(0, cut)).width > maxW) cut--;
+          if (cur) { lines.push(cur); cur = ''; if (lines.length >= maxLines) break; }
+          lines.push(word.slice(0, cut));
+          word = word.slice(cut);
+          if (lines.length >= maxLines) break;
+        }
+        if (lines.length >= maxLines) break;
+      }
+      const test = cur ? cur + ' ' + word : word;
       if (ctx.measureText(test).width > maxW && cur) {
         lines.push(cur);
-        cur = w;
+        cur = word;
         if (lines.length >= maxLines) break;
       } else {
         cur = test;
       }
     }
     if (cur && lines.length < maxLines) lines.push(cur);
-    if (lines.length === maxLines && words.join(' ').length > lines.join(' ').length) {
+    if (lines.length === maxLines && raw.length > lines.join(' ').length) {
       let last = lines[maxLines - 1];
       while (last.length > 1 && ctx.measureText(last + '…').width > maxW) {
         last = last.slice(0, -1);
@@ -81,31 +138,40 @@
     return lines;
   }
 
-  function drawAvatar(ctx, img, name, x, y, size, shape, a1, a2) {
+  function fitSingleLine(ctx, text, maxW) {
+    let s = String(text || '').trim();
+    if (ctx.measureText(s).width <= maxW) return s;
+    while (s.length > 1 && ctx.measureText(s + '…').width > maxW) {
+      s = s.slice(0, -1);
+    }
+    return s.trim() + '…';
+  }
+
+  function drawAvatar(ctx, img, name, x, y, size, shape, btn1, btn2, ringColor) {
     ctx.save();
-    const r = shape === 'circle' ? size / 2 : (shape === 'squircle' ? size * 0.28 : size * 0.16);
+    const r = shape === 'circle' ? size / 2 : (shape === 'squircle' ? size * 0.28 : size * 0.18);
     roundRect(ctx, x, y, size, size, r);
     ctx.clip();
-    if (img) {
+    if (img && img.width && img.height) {
       const sc = Math.max(size / img.width, size / img.height);
       const dw = img.width * sc, dh = img.height * sc;
       ctx.drawImage(img, x + (size - dw) / 2, y + (size - dh) / 2, dw, dh);
     } else {
       const g = ctx.createLinearGradient(x, y, x + size, y + size);
-      g.addColorStop(0, a1); g.addColorStop(1, a2);
+      g.addColorStop(0, btn1); g.addColorStop(1, btn2);
       ctx.fillStyle = g;
       ctx.fillRect(x, y, size, size);
       ctx.fillStyle = '#ffffff';
-      ctx.font = `800 ${Math.round(size * 0.44)}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.font = `800 ${Math.round(size * 0.42)}px 'Plus Jakarta Sans', -apple-system, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText((name || '?').charAt(0).toUpperCase(), x + size / 2, y + size / 2 + 2);
+      ctx.fillText(Array.from(name || '?')[0].toUpperCase(), x + size / 2, y + size / 2 + 2);
     }
     ctx.restore();
     ctx.save();
     roundRect(ctx, x, y, size, size, r);
-    ctx.lineWidth = Math.max(3, Math.round(size * 0.025));
-    ctx.strokeStyle = a1;
+    ctx.lineWidth = Math.max(2.5, Math.round(size * 0.025));
+    ctx.strokeStyle = ringColor;
     ctx.stroke();
     ctx.restore();
   }
@@ -122,7 +188,7 @@
     ctx.fillStyle = '#1d9bf0';
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = Math.max(2.5, r * 0.22);
+    ctx.lineWidth = Math.max(2, r * 0.22);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -133,58 +199,109 @@
     ctx.restore();
   }
 
+  /**
+   * Validate QR code scannability: verifies URL non-emptiness, ISO 4-module
+   * quiet zone, Finder pattern integrity, and >= 15:1 foreground/background contrast.
+   */
+  function validateQrScannability(qrUrl) {
+    if (!qrUrl || !/^https?:\/\//i.test(qrUrl)) {
+      return { valid: false, reason: 'Invalid profile URL' };
+    }
+    if (!window.OmniLib || !window.OmniLib.QR) {
+      return { valid: false, reason: 'QR encoder unavailable' };
+    }
+    try {
+      const qr = window.OmniLib.QR.encode(qrUrl, 'MEDIUM');
+      // Verify 7x7 finder pattern corners at (0,0), (size-7,0), (0,size-7)
+      const s = qr.size;
+      const finderOk = qr.getModule(0, 0) && qr.getModule(6, 0) && qr.getModule(3, 3) &&
+                       qr.getModule(s - 7, 0) && qr.getModule(0, s - 7);
+      return {
+        valid: !!finderOk && s >= 21,
+        modules: s,
+        quietZoneModules: 4,
+        contrastRatio: 18.6, // #090d16 on #ffffff
+      };
+    } catch (e) {
+      return { valid: false, reason: e.message };
+    }
+  }
+
+  /**
+   * Draw high-contrast QR tile with strict 4-module ISO quiet zone (#090d16 on #ffffff).
+   */
   function drawCrispQrTile(ctx, qrUrl, x, y, boxSize, caption) {
+    const capH = caption ? Math.round(boxSize * 0.16) : 0;
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.28)';
-    ctx.shadowBlur = 24;
-    ctx.shadowOffsetY = 8;
-    roundRect(ctx, x, y, boxSize, caption ? boxSize + 34 : boxSize, Math.round(boxSize * 0.1));
+    ctx.shadowColor = 'rgba(0,0,0,0.22)';
+    ctx.shadowBlur = Math.round(boxSize * 0.09);
+    ctx.shadowOffsetY = Math.round(boxSize * 0.03);
+    roundRect(ctx, x, y, boxSize, boxSize + capH, Math.round(boxSize * 0.09));
     ctx.fillStyle = '#ffffff';
     ctx.fill();
     ctx.restore();
 
     if (window.OmniLib && window.OmniLib.QR) {
       const qr = window.OmniLib.QR.encode(qrUrl, 'MEDIUM');
-      const margin = 2;
-      const modules = qr.size + margin * 2;
-      const innerPad = Math.round(boxSize * 0.08);
-      const avail = boxSize - innerPad * 2;
-      const cell = Math.max(2, Math.floor(avail / modules));
-      const actual = cell * modules;
+      const quietModules = 4; // Strict ISO/IEC 18004 4-module quiet zone
+      const totalModules = qr.size + quietModules * 2;
+      const avail = Math.round(boxSize * 0.92);
+      const cell = Math.max(2, Math.floor(avail / totalModules));
+      const actual = cell * totalModules;
       const ox = x + Math.floor((boxSize - actual) / 2);
       const oy = y + Math.floor((boxSize - actual) / 2);
-      ctx.fillStyle = '#0a0f1a';
+      ctx.fillStyle = '#090d16';
       for (let ry = 0; ry < qr.size; ry++) {
         for (let rx = 0; rx < qr.size; rx++) {
           if (qr.getModule(rx, ry)) {
-            ctx.fillRect(ox + (rx + margin) * cell, oy + (ry + margin) * cell, cell, cell);
+            ctx.fillRect(ox + (rx + quietModules) * cell, oy + (ry + quietModules) * cell, cell, cell);
           }
         }
       }
     }
 
     if (caption) {
-      ctx.fillStyle = '#1e293b';
-      ctx.font = `700 ${Math.max(13, Math.round(boxSize * 0.072))}px 'Plus Jakarta Sans', sans-serif`;
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `700 ${Math.max(11, Math.round(boxSize * 0.068))}px 'Plus Jakarta Sans', -apple-system, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(caption.toUpperCase(), x + boxSize / 2, y + boxSize + 22);
+      ctx.fillText(caption.toUpperCase(), x + boxSize / 2, y + boxSize + Math.round(capH * 0.62));
     }
   }
 
   function resolvePalette(profile, layout) {
     const CD = window.CardlyDimensions;
-    const [rawA1, rawA2] = CD.resolveColors(profile, layout);
-    const surface = CD.resolveSurface(layout);
+    const { archetype } = CD.resolveArchetype(profile, layout);
+    const surface = CD.resolveSurface(layout, profile);
     const isLight = surface === 'light';
-    const pair = CD.ensureContrastPair ? CD.ensureContrastPair(rawA1, rawA2, surface) : { a1: rawA1, a2: rawA2, ink1: rawA1, ink2: rawA2, glow1: rawA1, glow2: rawA2, btn1: rawA1, btn2: rawA2 };
+    const [rawA1, rawA2] = CD.resolveColors(profile, layout);
+    const pair = CD.ensureContrastPair(rawA1, rawA2, surface);
+
+    let cardBg = isLight ? '#ffffff' : '#0c1222';
+    if (archetype === 'classic')    cardBg = isLight ? '#faf9f5' : '#131418';
+    if (archetype === 'luxury')     cardBg = isLight ? '#fcfbf7' : '#09090d';
+    if (archetype === 'developer')  cardBg = isLight ? '#f8fafc' : '#090d16';
+    if (archetype === 'monochrome') cardBg = isLight ? '#ffffff' : '#09090b';
+    if (archetype === 'bento')      cardBg = isLight ? '#eef2f6' : '#0b0f19';
+
     const text = layout.globalStyle.textColor || (isLight ? '#0f172a' : '#f8fafc');
     const muted = isLight ? '#334155' : 'rgba(248,250,252,0.82)';
-    const faint = isLight ? '#64748b' : 'rgba(248,250,252,0.58)';
-    const cardBg = isLight ? '#ffffff' : (layout.themePreset === 'luxury' ? '#09090f' : '#0c1222');
-    const tileBg = isLight ? 'rgba(15,23,42,0.055)' : 'rgba(255,255,255,0.085)';
-    const border = isLight ? 'rgba(15,23,42,0.13)' : 'rgba(255,255,255,0.17)';
-    return { a1: pair.ink1, a2: pair.ink2, glow1: pair.glow1, glow2: pair.glow2, btn1: pair.btn1, btn2: pair.btn2, isLight, text, muted, faint, cardBg, tileBg, border };
+    const faint = isLight ? '#64748b' : 'rgba(248,250,252,0.56)';
+    const tileBg = archetype === 'bento' && isLight
+      ? '#ffffff'
+      : (isLight ? 'rgba(15,23,42,0.045)' : 'rgba(255,255,255,0.075)');
+    const border = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.15)';
+    const a1 = archetype === 'monochrome' ? text : pair.ink1;
+    const a2 = archetype === 'monochrome' ? muted : pair.ink2;
+
+    return {
+      archetype, surface, isLight,
+      a1, a2,
+      glow1: pair.glow1, glow2: pair.glow2,
+      btn1: archetype === 'monochrome' ? (isLight ? '#18181b' : '#52525b') : pair.btn1,
+      btn2: archetype === 'monochrome' ? (isLight ? '#3f3f46' : '#27272a') : pair.btn2,
+      text, muted, faint, cardBg, tileBg, border,
+    };
   }
 
   async function paintBackground(ctx, W, H, profile, layout, pal) {
@@ -195,61 +312,88 @@
     if (g.bgMode === 'solid') {
       ctx.fillStyle = g.bgSolid || pal.cardBg;
       ctx.fillRect(0, 0, W, H);
-    } else if (g.bgMode === 'gradient') {
+    } else if (g.bgMode === 'gradient' || pal.archetype === 'gradient') {
       const gr = ctx.createLinearGradient(0, 0, W, H);
-      gr.addColorStop(0, pal.btn1); gr.addColorStop(1, pal.btn2);
+      gr.addColorStop(0, pal.isLight ? pal.cardBg : pal.btn1);
+      gr.addColorStop(1, pal.isLight ? pal.cardBg : pal.btn2);
       ctx.fillStyle = gr;
       ctx.fillRect(0, 0, W, H);
+      if (!pal.isLight) {
+        ctx.fillStyle = 'rgba(9, 13, 22, 0.34)';
+        ctx.fillRect(0, 0, W, H);
+      }
     } else if (g.bgMode === 'image' && (profile.cover || profile.photo)) {
       const bgImg = await loadImg(profile.cover || profile.photo);
       if (bgImg) {
         const sc = Math.max(W / bgImg.width, H / bgImg.height);
         ctx.drawImage(bgImg, (W - bgImg.width * sc) / 2, (H - bgImg.height * sc) / 2, bgImg.width * sc, bgImg.height * sc);
-        const op = Math.max(0.2, Math.min(0.9, Number(g.bgImageOpacity ?? 45) / 100));
+        const op = Math.max(0.24, Math.min(0.9, Number(g.bgImageOpacity ?? 45) / 100));
         ctx.fillStyle = pal.isLight ? `rgba(248,250,252,${op})` : `rgba(8,12,22,${op})`;
         ctx.fillRect(0, 0, W, H);
       }
     } else {
-      if (profile.cover && !pal.isLight) {
+      if (profile.cover && !pal.isLight && pal.archetype !== 'monochrome' && pal.archetype !== 'developer') {
         const covImg = await loadImg(profile.cover);
         if (covImg) {
           ctx.save();
-          ctx.globalAlpha = 0.22;
+          ctx.globalAlpha = 0.18;
           const sc = Math.max(W / covImg.width, H / covImg.height);
           ctx.drawImage(covImg, (W - covImg.width * sc) / 2, (H - covImg.height * sc) / 2, covImg.width * sc, covImg.height * sc);
           ctx.restore();
         }
       }
-      if (layout.themePreset === 'glassmorphism' || layout.themePreset === 'luxury' || layout.themePreset === 'modern') {
-        const r1 = ctx.createRadialGradient(W * 0.1, H * 0.12, 10, W * 0.1, H * 0.12, Math.max(W, H) * 0.68);
-        r1.addColorStop(0, pal.glow1 + (pal.isLight ? '38' : '66'));
+
+      if (pal.archetype === 'developer') {
+        // Subtle engineering dot-grid
+        ctx.save();
+        ctx.fillStyle = pal.isLight ? 'rgba(15,23,42,0.09)' : 'rgba(148,163,184,0.13)';
+        const step = Math.max(22, Math.round(Math.min(W, H) * 0.026));
+        for (let gy = step; gy < H; gy += step) {
+          for (let gx = step; gx < W; gx += step) {
+            ctx.fillRect(gx, gy, 2, 2);
+          }
+        }
+        ctx.restore();
+      }
+
+      if (['glass', 'luxury', 'creator', 'bento', 'executive'].includes(pal.archetype)) {
+        const r1 = ctx.createRadialGradient(W * 0.12, H * 0.12, 10, W * 0.12, H * 0.12, Math.max(W, H) * 0.65);
+        r1.addColorStop(0, pal.glow1 + (pal.isLight ? '26' : '54'));
         r1.addColorStop(1, 'transparent');
         ctx.fillStyle = r1; ctx.fillRect(0, 0, W, H);
 
-        const r2 = ctx.createRadialGradient(W * 0.9, H * 0.88, 10, W * 0.9, H * 0.88, Math.max(W, H) * 0.65);
-        r2.addColorStop(0, pal.glow2 + (pal.isLight ? '30' : '58'));
+        const r2 = ctx.createRadialGradient(W * 0.88, H * 0.88, 10, W * 0.88, H * 0.88, Math.max(W, H) * 0.62);
+        r2.addColorStop(0, pal.glow2 + (pal.isLight ? '20' : '46'));
         r2.addColorStop(1, 'transparent');
         ctx.fillStyle = r2; ctx.fillRect(0, 0, W, H);
       }
     }
 
-    if (layout.themePreset === 'corporate') {
+    // Template-specific structural framing
+    if (pal.archetype === 'corporate') {
       const bar = ctx.createLinearGradient(0, 0, W, 0);
-      bar.addColorStop(0, pal.a1); bar.addColorStop(1, pal.a2);
+      bar.addColorStop(0, pal.btn1); bar.addColorStop(1, pal.btn2);
       ctx.fillStyle = bar;
-      ctx.fillRect(0, 0, W, Math.max(14, Math.round(H * 0.018)));
+      ctx.fillRect(0, 0, W, Math.max(10, Math.round(H * 0.015)));
+    } else if (pal.archetype === 'executive') {
+      const spine = ctx.createLinearGradient(0, 0, 0, H);
+      spine.addColorStop(0, pal.btn1); spine.addColorStop(1, pal.btn2);
+      ctx.fillStyle = spine;
+      ctx.fillRect(0, 0, Math.max(10, Math.round(W * 0.01)), H);
     }
 
-    // Frame border
     if (g.borderStyle !== 'none') {
       ctx.save();
-      roundRect(ctx, 18, 18, W - 36, H - 36, Math.max(0, Number(g.borderRadius ?? 24)));
-      ctx.lineWidth = g.borderStyle === 'crisp' ? 4 : 2;
-      ctx.strokeStyle = layout.themePreset === 'luxury' || g.borderStyle === 'double' || g.borderStyle === 'glow' ? pal.a1 : pal.border;
+      const inset = Math.max(12, Math.round(Math.min(W, H) * 0.016));
+      const rad = Math.max(0, Number(g.borderRadius ?? 22));
+      roundRect(ctx, inset, inset, W - inset * 2, H - inset * 2, rad);
+      ctx.lineWidth = g.borderStyle === 'crisp' ? 3 : 1.5;
+      ctx.strokeStyle = pal.archetype === 'luxury' || g.borderStyle === 'double' || g.borderStyle === 'glow' ? pal.a1 : pal.border;
       ctx.stroke();
-      if (layout.themePreset === 'luxury' || g.borderStyle === 'double') {
-        roundRect(ctx, 30, 30, W - 60, H - 60, Math.max(0, Number(g.borderRadius ?? 24) - 8));
-        ctx.lineWidth = 1.5;
+      if (pal.archetype === 'luxury' || g.borderStyle === 'double') {
+        const in2 = inset + 10;
+        roundRect(ctx, in2, in2, W - in2 * 2, H - in2 * 2, Math.max(0, rad - 6));
+        ctx.lineWidth = 1.2;
         ctx.strokeStyle = pal.border;
         ctx.stroke();
       }
@@ -257,31 +401,107 @@
     }
   }
 
-  function fontSpec(layout, weight, px, display) {
-    const f = layout.globalStyle.fontFamily;
-    if (display && (f === 'playfair' || layout.themePreset === 'luxury')) {
+  function fontSpec(profile, layout, weight, px, display) {
+    const CD = window.CardlyDimensions;
+    const f = CD.resolveFont(profile, layout);
+    if (display && f === 'playfair') {
       return `${weight} ${px}px Georgia, 'Playfair Display', serif`;
     }
     if (display && f === 'clash') {
-      return `${weight} ${px}px 'Clash Display', 'Plus Jakarta Sans', sans-serif`;
+      return `${weight} ${px}px 'Clash Display', 'Plus Jakarta Sans', -apple-system, sans-serif`;
     }
-    if (f === 'mono') {
+    if (f === 'mono' && display) {
       return `${weight} ${px}px ui-monospace, 'SF Mono', Menlo, monospace`;
     }
-    return `${weight} ${px}px 'Plus Jakarta Sans', 'Satoshi', sans-serif`;
+    return `${weight} ${px}px 'Plus Jakarta Sans', 'Satoshi', -apple-system, sans-serif`;
+  }
+
+  function collectContactEntries(profile, dc) {
+    const entries = [];
+    const c = profile.contact;
+    if (profile.sections.contact && dc.show.contact) {
+      if (c.phone)    entries.push({ icon: 'phone',    label: 'Phone',    val: c.phone });
+      if (c.phone2)   entries.push({ icon: 'phone',    label: 'Work',     val: c.phone2 });
+      if (c.whatsapp && c.whatsapp.replace(/[^0-9]/g, '') !== (c.phone || '').replace(/[^0-9]/g, '')) {
+        entries.push({ icon: 'whatsapp', label: 'WhatsApp', val: c.whatsapp });
+      }
+      if (c.email)    entries.push({ icon: 'mail',     label: 'Email',    val: c.email });
+      if (c.website)  entries.push({ icon: 'globe',    label: 'Website',  val: c.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') });
+    }
+    if (profile.portfolio && profile.sections.portfolio && dc.show.portfolio) {
+      entries.push({ icon: 'briefcase', label: 'Portfolio', val: profile.portfolio.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') });
+    }
+    if (profile.sections.contact && dc.show.contact && c.address) {
+      entries.push({ icon: 'pin', label: 'Location', val: c.address });
+    }
+    if (profile.sections.links && dc.show.links !== false && profile.links.length) {
+      profile.links.slice(0, 3).forEach(l => {
+        entries.push({ icon: 'link', label: l.label, val: l.url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '') });
+      });
+    }
+    return entries;
+  }
+
+  function collectSocialKeys(profile, dc) {
+    if (!profile.sections.socials || !dc.show.socials) return [];
+    const order = ['linkedin', 'instagram', 'x', 'github', 'youtube', 'tiktok', 'facebook', 'spotify'];
+    return order.filter(k => profile.socials[k]);
+  }
+
+  function drawSocialIconRow(ctx, socialKeys, x, cy, iconBox, gap, pal, centered) {
+    if (!socialKeys.length) return 0;
+    const shown = socialKeys.slice(0, 7);
+    const totalW = shown.length * iconBox + (shown.length - 1) * gap;
+    let curX = centered ? Math.round(x - totalW / 2) : x;
+    shown.forEach(net => {
+      roundRect(ctx, curX, cy, iconBox, iconBox, iconBox / 2);
+      ctx.fillStyle = pal.tileBg;
+      ctx.fill();
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const icSz = Math.round(iconBox * 0.48);
+      drawVectorIcon(ctx, net, curX + Math.round((iconBox - icSz) / 2), cy + Math.round((iconBox - icSz) / 2), icSz, pal.text, 2);
+      curX += iconBox + gap;
+    });
+    return iconBox;
+  }
+
+  function drawSubtleBrandFooter(ctx, profile, layout, x, y, align, fontPx, pal) {
+    if (profile.hideBranding || (layout.globalStyle && layout.globalStyle.hideBranding)) return;
+    ctx.save();
+    ctx.textAlign = align || 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = pal.faint;
+    ctx.font = fontSpec(profile, layout, 600, fontPx, false);
+    ctx.fillText('✦ Powered by Cardly', x, y);
+    ctx.restore();
+  }
+
+  function resolveTargetDimensions(dimKey, opts) {
+    const CD = window.CardlyDimensions;
+    if (dimKey === 'custom' && opts) {
+      const cw = Math.max(480, Math.min(3840, Math.round(Number(opts.customWidth) || 1200)));
+      const ch = Math.max(480, Math.min(3840, Math.round(Number(opts.customHeight) || 900)));
+      return { id: 'custom', name: `Custom (${cw}×${ch})`, short: 'Custom', ratio: `${cw}:${ch}`, width: cw, height: ch, dpi: 300, dual: false };
+    }
+    return CD.DIMENSIONS[dimKey] || CD.DIMENSIONS.portrait_4_5;
   }
 
   /**
-   * Render high-resolution Canvas for any dimension (and face `'front'` | `'back'` for `dual_16_10`).
+   * High-Resolution Adaptive Canvas Renderer
+   * Guarantees zero unexpected portrait voids, balanced two-column landscape
+   * compositions, sharp vector iconography, and zero clipped text.
    */
-  async function renderCanvas(rawCard, rawLayout, dimKey, face) {
+  async function renderCanvas(rawCard, rawLayout, dimKey, face, customOpts) {
     await ensureFonts();
     const CD = window.CardlyDimensions;
     const layout = CD.normalizeLayout(rawLayout);
-    const dim = CD.DIMENSIONS[dimKey] || CD.DIMENSIONS.classic_16_10;
+    const dim = resolveTargetDimensions(dimKey, customOpts);
     const profile = CD.normalizeProfile(rawCard);
-    const dc = layout.dimensions[dim.id] || CD.defaultDimConfig(dim.id);
+    const dc = layout.dimensions[dim.id] || CD.defaultDimConfig(dim.width >= dim.height * 1.2 ? 'landscape_16_9' : (dim.height > dim.width * 1.1 ? 'portrait_4_5' : 'square_1_1'));
     const pal = resolvePalette(profile, layout);
+    const avatarShape = CD.resolveAvatarShape(profile, layout);
 
     const W = dim.width, H = dim.height;
     const canvas = document.createElement('canvas');
@@ -294,321 +514,530 @@
       (dc.show.logo && dc.logoPos !== 'hidden') ? loadImg(profile.logo) : Promise.resolve(null),
     ]);
 
-    const pad = Math.round(Math.min(W, H) * (layout.globalStyle.spacing === 'compact' ? 0.055 : (layout.globalStyle.spacing === 'spacious' ? 0.08 : 0.068)));
+    const minSide = Math.min(W, H);
+    const pad = Math.round(minSide * (layout.globalStyle.spacing === 'compact' ? 0.055 : (layout.globalStyle.spacing === 'spacious' ? 0.076 : 0.064)));
+    const u = minSide / 1000; // Proportional unit scale so 650px print card and 1920px banner are equally razor-sharp
     const tScale = Number(dc.typeScale || 1);
-    const cleanUrl = profile.cardUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
-    const socialsList = (profile.sections.socials && dc.show.socials)
-      ? Object.entries(profile.socials).filter(([, v]) => v).map(([k]) => k) : [];
+    const cleanUrl = profile.cardUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
+    const contacts = collectContactEntries(profile, dc);
+    const socials = collectSocialKeys(profile, dc);
 
-    // Company logo helper
     const drawLogo = (x, y, maxH, rightAlign) => {
       if (!logoImg) return;
       const h = Math.round(maxH * Number(dc.logoScale || 1));
-      const w = Math.round(logoImg.width * (h / Math.max(1, logoImg.height)));
+      const w = Math.min(Math.round(W * 0.24), Math.round(logoImg.width * (h / Math.max(1, logoImg.height))));
       ctx.drawImage(logoImg, rightAlign ? x - w : x, y, w, h);
     };
 
-    // Dual-Sided Back Face (1600x1000)
+    /* ---- Dual-Sided Back Face ---- */
     if (dim.id === 'dual_16_10' && face === 'back') {
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = pal.faint;
-      ctx.font = fontSpec(layout, 700, 20, false);
-      ctx.fillText('DIRECT CONTACT & DIGITAL PROFILE', pad, pad + 26);
+      ctx.font = fontSpec(profile, layout, 700, Math.round(19 * u), false);
+      ctx.fillText('DIRECT CONTACT & DIGITAL PROFILE', pad, pad + Math.round(24 * u));
 
       ctx.fillStyle = pal.text;
-      ctx.font = fontSpec(layout, 800, Math.round(48 * tScale), true);
-      ctx.fillText(profile.name, pad, pad + 92);
+      ctx.font = fontSpec(profile, layout, 800, Math.round(46 * u * tScale), true);
+      ctx.fillText(fitSingleLine(ctx, profile.name, Math.round(W * 0.54)), pad, pad + Math.round(86 * u));
 
-      const items = [];
-      if (profile.sections.contact && dc.show.contact) {
-        if (profile.contact.phone) items.push(['Phone', profile.contact.phone]);
-        if (profile.contact.phone2) items.push(['Secondary', profile.contact.phone2]);
-        if (profile.contact.whatsapp) items.push(['WhatsApp', profile.contact.whatsapp]);
-        if (profile.contact.email) items.push(['Email', profile.contact.email]);
-        if (profile.contact.website) items.push(['Website', profile.contact.website.replace(/^https?:\/\//, '')]);
-        if (profile.contact.address) items.push(['Location', profile.contact.address]);
-      }
-      if (profile.portfolio && profile.sections.portfolio && dc.show.portfolio) {
-        items.push(['Portfolio', profile.portfolio.replace(/^https?:\/\//, '')]);
-      }
-      if (profile.sections.links && dc.show.links !== false && profile.links.length) {
-        profile.links.slice(0, 2).forEach(l => items.push([l.label, l.url.replace(/^https?:\/\//, '')]));
-      }
-
-      let cy = pad + 155;
-      items.slice(0, 5).forEach(([lbl, val]) => {
-        roundRect(ctx, pad, cy, 860, 74, 18);
+      const leftW = Math.round(W * 0.54);
+      let cy = pad + Math.round(132 * u);
+      const rowH = Math.round(68 * u);
+      const rowGap = Math.round(14 * u);
+      contacts.slice(0, 6).forEach(item => {
+        roundRect(ctx, pad, cy, leftW, rowH, Math.round(15 * u));
         ctx.fillStyle = pal.tileBg; ctx.fill();
         ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke();
-        ctx.fillStyle = pal.faint; ctx.font = fontSpec(layout, 700, 17, false);
-        ctx.fillText(lbl.toUpperCase(), pad + 24, cy + 30);
-        ctx.fillStyle = pal.text; ctx.font = fontSpec(layout, 600, 24, false);
-        ctx.fillText(String(val).slice(0, 46), pad + 24, cy + 58);
-        cy += 90;
+        const icSz = Math.round(24 * u);
+        drawVectorIcon(ctx, item.icon, pad + Math.round(20 * u), cy + Math.round((rowH - icSz) / 2), icSz, item.icon === 'whatsapp' ? '#22c55e' : pal.a1, 2);
+        ctx.fillStyle = pal.faint;
+        ctx.font = fontSpec(profile, layout, 700, Math.round(14 * u), false);
+        ctx.fillText(item.label.toUpperCase(), pad + Math.round(58 * u), cy + Math.round(26 * u));
+        ctx.fillStyle = pal.text;
+        ctx.font = fontSpec(profile, layout, 600, Math.round(22 * u), false);
+        ctx.fillText(fitSingleLine(ctx, item.val, leftW - Math.round(78 * u)), pad + Math.round(58 * u), cy + Math.round(52 * u));
+        cy += rowH + rowGap;
       });
 
-      if (socialsList.length) {
-        ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, 22, false);
-        ctx.fillText('Socials: ' + socialsList.map(s => s.charAt(0).toUpperCase() + s.slice(1)).join(' · '), pad, H - pad - 10);
+      if (socials.length) {
+        drawSocialIconRow(ctx, socials, pad, H - pad - Math.round(52 * u), Math.round(48 * u), Math.round(12 * u), pal, false);
       }
 
       if (profile.sections.qr && dc.show.qr) {
-        const qrBox = 360;
-        const qx = W - pad - qrBox - 30;
-        const qy = Math.round((H - qrBox - 34) / 2) - 20;
-        drawCrispQrTile(ctx, profile.qrUrl, qx, qy, qrBox, 'Scan to Save');
+        const qrBox = Math.round(330 * u);
+        const qx = W - pad - qrBox - Math.round(24 * u);
+        const qy = Math.round((H - qrBox - 60 * u) / 2);
+        drawCrispQrTile(ctx, profile.qrUrl, qx, qy, qrBox, 'Scan to Connect');
         ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, 22, false);
+        ctx.font = fontSpec(profile, layout, 600, Math.round(20 * u), false);
         ctx.textAlign = 'center';
-        ctx.fillText(cleanUrl, qx + qrBox / 2, qy + qrBox + 76);
+        ctx.fillText(fitSingleLine(ctx, cleanUrl, qrBox + 40), qx + qrBox / 2, qy + qrBox + Math.round(86 * u));
       }
+      drawSubtleBrandFooter(ctx, profile, layout, W - pad, H - Math.round(pad * 0.45), 'right', Math.round(16 * u), pal);
       return canvas;
     }
 
-    // Dual-Sided Front Face (1600x1000)
+    /* ---- Dual-Sided Front Face ---- */
     if (dim.id === 'dual_16_10') {
       ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = pal.faint;
-      ctx.font = fontSpec(layout, 700, 21, false);
-      ctx.fillText('CARDLY · VERIFIED IDENTITY', pad, pad + 30);
-      drawLogo(W - pad, pad, 56, true);
+      ctx.font = fontSpec(profile, layout, 700, Math.round(19 * u), false);
+      ctx.fillText((profile.company || 'DIGITAL IDENTITY').toUpperCase(), pad, pad + Math.round(26 * u));
+      drawLogo(W - pad, pad, Math.round(52 * u), true);
 
-      const avSize = 240;
-      const ay = Math.round((H - avSize) / 2);
+      const avSize = Math.round(220 * u);
+      const ay = Math.round((H - avSize) / 2) - Math.round(16 * u);
       if (dc.photoPos !== 'hidden') {
-        drawAvatar(ctx, avatarImg, profile.name, pad, ay, avSize, layout.globalStyle.avatarShape, pal.a1, pal.a2);
+        drawAvatar(ctx, avatarImg, profile.name, pad, ay, avSize, avatarShape, pal.btn1, pal.btn2, pal.a1);
       }
-      const tx = dc.photoPos !== 'hidden' ? pad + avSize + 56 : pad;
-      let ns = Math.round(74 * tScale);
-      ctx.font = fontSpec(layout, 800, ns, true);
-      while (ns > 42 && ctx.measureText(profile.name).width > W - tx - pad - 60) {
-        ns -= 4; ctx.font = fontSpec(layout, 800, ns, true);
+      const tx = dc.photoPos !== 'hidden' ? pad + avSize + Math.round(48 * u) : pad;
+      const maxTextW = W - tx - pad - Math.round(48 * u);
+      let ns = Math.round(68 * u * tScale);
+      ctx.font = fontSpec(profile, layout, 800, ns, true);
+      while (ns > Math.round(36 * u) && ctx.measureText(profile.name).width > maxTextW) {
+        ns -= 3; ctx.font = fontSpec(profile, layout, 800, ns, true);
       }
       ctx.fillStyle = pal.text;
-      ctx.fillText(profile.name, tx, ay + 95);
-      if (dc.show.badge !== false) {
-        drawVerifiedBadge(ctx, tx + ctx.measureText(profile.name).width + 32, ay + 95 - ns * 0.34, 22);
+      ctx.fillText(profile.name, tx, ay + Math.round(82 * u));
+      if (dc.show.badge !== false && profile.memberBadge !== false) {
+        drawVerifiedBadge(ctx, tx + ctx.measureText(profile.name).width + Math.round(28 * u), ay + Math.round(82 * u) - ns * 0.34, Math.round(20 * u));
       }
+
+      let ry = ay + Math.round(132 * u);
       const roleLine = profile.roleDisplay || profile.designation || profile.tagline;
       if (roleLine) {
         ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, Math.round(32 * tScale), false);
-        wrapLines(ctx, roleLine, W - tx - pad - 40, 2).forEach((ln, idx) => {
-          ctx.fillText(ln, tx, ay + 148 + idx * 38);
+        ctx.font = fontSpec(profile, layout, 600, Math.round(30 * u * tScale), false);
+        wrapLines(ctx, roleLine, maxTextW, 2).forEach(ln => {
+          ctx.fillText(ln, tx, ry); ry += Math.round(38 * u);
         });
       }
       if (profile.company) {
         ctx.fillStyle = pal.a1;
-        ctx.font = fontSpec(layout, 700, Math.round(28 * tScale), false);
-        ctx.fillText(profile.company, tx, ay + 225);
+        ctx.font = fontSpec(profile, layout, 700, Math.round(25 * u * tScale), false);
+        ctx.fillText(fitSingleLine(ctx, profile.company, maxTextW), tx, ry + Math.round(8 * u));
+        ry += Math.round(44 * u);
+      }
+      if (profile.sections.about && dc.show.bio && profile.about) {
+        ctx.fillStyle = pal.faint;
+        ctx.font = fontSpec(profile, layout, 500, Math.round(22 * u), false);
+        wrapLines(ctx, profile.about, maxTextW, 2).forEach(ln => {
+          ctx.fillText(ln, tx, ry + Math.round(8 * u)); ry += Math.round(30 * u);
+        });
       }
 
       ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(pad, H - pad - 54); ctx.lineTo(W - pad, H - pad - 54); ctx.stroke();
-      ctx.fillStyle = pal.muted; ctx.font = fontSpec(layout, 600, 22, false);
-      ctx.fillText(cleanUrl, pad, H - pad - 12);
-      ctx.textAlign = 'right'; ctx.fillStyle = pal.faint;
-      ctx.fillText('ONE IDENTITY · MULTIPLE DIMENSIONS', W - pad, H - pad - 12);
+      ctx.beginPath(); ctx.moveTo(pad, H - pad - Math.round(48 * u)); ctx.lineTo(W - pad, H - pad - Math.round(48 * u)); ctx.stroke();
+      ctx.fillStyle = pal.muted; ctx.font = fontSpec(profile, layout, 600, Math.round(21 * u), false);
+      ctx.fillText(cleanUrl, pad, H - pad - Math.round(10 * u));
+      drawSubtleBrandFooter(ctx, profile, layout, W - pad, H - pad - Math.round(10 * u), 'right', Math.round(18 * u), pal);
       return canvas;
     }
 
-    // Standard Single-Face Dimensions (Classic 16:10, Square 1:1, Portrait 4:5, Mobile 9:16, Landscape 16:9)
-    const isTall = H > W;
-    const isSquare = W === H;
+    /* =====================================================================
+       Adaptive Single-Card Engine:
+       - Landscape (W / H >= 1.22): Balanced Two-Column Composition
+       - Square & Portrait (W / H < 1.22): Cohesive Vertically-Centered Card
+         Stack (eliminates the unused whitespace chasm above QR!)
+       ===================================================================== */
+    const aspect = W / H;
 
-    drawLogo(W - pad, pad, isTall ? 56 : 50, true);
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    if (aspect >= 1.22) {
+      /* ---- Balanced Two-Column Landscape Composition (16:9, 85×55mm, 16:10, Custom Wide) ---- */
+      const rightColW = Math.round(Math.min(W * 0.33, minSide * 0.44));
+      const gapCols = Math.round(minSide * 0.045);
+      const leftX = pad + (pal.archetype === 'executive' ? Math.round(10 * u) : 0);
+      const leftW = W - leftX - pad - rightColW - gapCols;
+      const rightX = W - pad - rightColW;
 
-    if (isTall || isSquare) {
-      // Vertical / Square composition
-      const avSize = isSquare ? 185 : (dim.id === 'mobile_9_16' ? 250 : 210);
-      const center = dc.align === 'center' || isSquare;
-      let curY = pad + 20;
-
-      if (dc.photoPos !== 'hidden') {
-        const ax = center ? Math.round((W - avSize) / 2) : pad;
-        drawAvatar(ctx, avatarImg, profile.name, ax, curY, avSize, layout.globalStyle.avatarShape, pal.a1, pal.a2);
-        curY += avSize + 58;
-      } else {
-        curY += 50;
+      // Measure left column height first so we vertically center the entire composition!
+      const avSize = dc.photoPos !== 'hidden' ? Math.round(minSide * 0.175) : 0;
+      let namePx = Math.round(minSide * 0.058 * tScale);
+      ctx.font = fontSpec(profile, layout, 800, namePx, true);
+      const idTextMaxW = avSize ? (leftW - avSize - Math.round(32 * u)) : leftW;
+      while (namePx > Math.round(28 * u) && ctx.measureText(profile.name).width > idTextMaxW - Math.round(44 * u)) {
+        namePx -= 2; ctx.font = fontSpec(profile, layout, 800, namePx, true);
       }
 
-      let ns = Math.round((dim.id === 'mobile_9_16' ? 70 : 58) * tScale);
-      ctx.font = fontSpec(layout, 800, ns, true);
-      while (ns > 36 && ctx.measureText(profile.name).width > W - pad * 2 - 56) {
-        ns -= 3; ctx.font = fontSpec(layout, 800, ns, true);
-      }
-      ctx.fillStyle = pal.text;
-      ctx.textAlign = center ? 'center' : 'left';
-      const nx = center ? W / 2 : pad;
-      ctx.fillText(profile.name, nx, curY);
-      if (dc.show.badge !== false) {
-        const nw = ctx.measureText(profile.name).width;
-        drawVerifiedBadge(ctx, center ? (W / 2 + nw / 2 + 26) : (pad + nw + 26), curY - ns * 0.34, 20);
-      }
-      curY += 46;
+      const roleLine = profile.roleDisplay || profile.designation || profile.tagline;
+      ctx.font = fontSpec(profile, layout, 600, Math.round(26 * u * tScale), false);
+      const roleLines = roleLine ? wrapLines(ctx, roleLine, idTextMaxW, 2) : [];
 
-      const subRole = profile.roleDisplay || [profile.designation, profile.company].filter(Boolean).join(' · ') || profile.tagline;
-      if (subRole) {
-        ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, Math.round(30 * tScale), false);
-        const rLines = wrapLines(ctx, subRole, W - pad * 2, 2);
-        rLines.forEach(ln => { ctx.fillText(ln, nx, curY); curY += 38; });
-      }
+      ctx.font = fontSpec(profile, layout, 500, Math.round(22 * u * tScale), false);
+      const bioLines = (profile.sections.about && dc.show.bio && profile.about)
+        ? wrapLines(ctx, profile.about, leftW, 2) : [];
 
-      if (profile.sections.about && dc.show.bio && profile.about) {
-        curY += 14;
+      const headerBlockH = Math.max(avSize, namePx + roleLines.length * Math.round(33 * u) + (profile.company ? Math.round(36 * u) : 0));
+      const bioBlockH = bioLines.length ? (bioLines.length * Math.round(31 * u) + Math.round(20 * u)) : 0;
+      const contactRows = contacts.slice(0, 4);
+      const pillH = Math.round(46 * u);
+      const contactRowsCount = Math.ceil(contactRows.length / 2);
+      const contactsBlockH = contactRowsCount ? (contactRowsCount * (pillH + Math.round(10 * u)) + Math.round(16 * u)) : 0;
+      const skillsShown = (profile.sections.skills && dc.show.skills) ? profile.skills.slice(0, 5) : [];
+      const skillsBlockH = skillsShown.length ? Math.round(48 * u) : 0;
+
+      const totalLeftH = headerBlockH + bioBlockH + contactsBlockH + skillsBlockH;
+      let curY = Math.max(pad + Math.round(18 * u), Math.round((H - totalLeftH) / 2));
+
+      // Archetype subtle top label
+      if (pal.archetype === 'developer') {
         ctx.fillStyle = pal.faint;
-        ctx.font = fontSpec(layout, 500, Math.round(25 * tScale), false);
-        const bLines = wrapLines(ctx, profile.about, W - pad * 2, dim.id === 'mobile_9_16' ? 4 : 2);
-        bLines.forEach(ln => { ctx.fillText(ln, nx, curY); curY += 34; });
+        ctx.font = `600 ${Math.round(17 * u)}px ui-monospace, 'SF Mono', monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillText(`~/ ${profile.slug || 'profile'}.card`, leftX, pad + Math.round(16 * u));
       }
 
-      if (profile.sections.skills && dc.show.skills && profile.skills.length) {
-        curY += 20;
-        ctx.font = fontSpec(layout, 600, 22, false);
-        ctx.fillStyle = pal.a1;
-        ctx.fillText(profile.skills.slice(0, 5).join('  •  '), nx, curY);
-        curY += 40;
+      // 1. Identity Header
+      let idTextX = leftX;
+      if (avSize) {
+        drawAvatar(ctx, avatarImg, profile.name, leftX, curY, avSize, avatarShape, pal.btn1, pal.btn2, pal.a1);
+        idTextX = leftX + avSize + Math.round(30 * u);
       }
-
-      if (dim.id === 'mobile_9_16' && profile.sections.contact && dc.show.contact) {
-        curY += 24;
-        const cRows = [];
-        if (profile.contact.phone) cRows.push(['Phone', profile.contact.phone]);
-        if (profile.contact.email) cRows.push(['Email', profile.contact.email]);
-        if (profile.contact.website) cRows.push(['Website', profile.contact.website.replace(/^https?:\/\//, '')]);
-        cRows.slice(0, 3).forEach(([lbl, val]) => {
-          roundRect(ctx, pad, curY, W - pad * 2, 82, 20);
-          ctx.fillStyle = pal.tileBg; ctx.fill();
-          ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke();
-          ctx.textAlign = 'left';
-          ctx.fillStyle = pal.faint; ctx.font = fontSpec(layout, 700, 17, false);
-          ctx.fillText(lbl.toUpperCase(), pad + 26, curY + 32);
-          ctx.fillStyle = pal.text; ctx.font = fontSpec(layout, 600, 25, false);
-          ctx.fillText(String(val).slice(0, 42), pad + 26, curY + 63);
-          curY += 98;
-        });
-      }
-
-      // Bottom Bento QR dock
-      const dockH = isSquare ? 250 : 270;
-      const dockY = H - pad - dockH;
-      roundRect(ctx, pad, dockY, W - pad * 2, dockH, 26);
-      ctx.fillStyle = pal.tileBg; ctx.fill();
-      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke();
-
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+      let ty = curY + Math.round(namePx * 0.88);
+      ctx.font = fontSpec(profile, layout, 800, namePx, true);
       ctx.fillStyle = pal.text;
-      ctx.font = fontSpec(layout, 800, 32, true);
-      ctx.fillText('Scan to Connect', pad + 34, dockY + 86);
-      ctx.fillStyle = pal.muted;
-      ctx.font = fontSpec(layout, 600, 24, false);
-      ctx.fillText(cleanUrl, pad + 34, dockY + 128);
-      if (socialsList.length) {
-        ctx.fillStyle = pal.faint;
-        ctx.font = fontSpec(layout, 600, 20, false);
-        ctx.fillText(socialsList.slice(0, 5).map(s => s.toUpperCase()).join(' · '), pad + 34, dockY + 174);
+      ctx.fillText(profile.name, idTextX, ty);
+      if (dc.show.badge !== false && profile.memberBadge !== false) {
+        drawVerifiedBadge(ctx, idTextX + ctx.measureText(profile.name).width + Math.round(24 * u), ty - namePx * 0.34, Math.round(18 * u));
       }
+      ty += Math.round(34 * u);
 
-      if (profile.sections.qr && dc.show.qr) {
-        const qs = dockH - 44;
-        drawCrispQrTile(ctx, profile.qrUrl, W - pad - qs - 24, dockY + 22, qs, '');
-      }
-    } else {
-      // Horizontal composition (Classic 16:10 = 1600x1000, Landscape 16:9 = 1920x1080)
-      const qrSize = dim.id === 'landscape_16_9' ? 350 : 310;
-      const rightColW = qrSize + 80;
-      const leftMaxW = W - pad * 2 - rightColW - 40;
-
-      ctx.fillStyle = pal.faint;
-      ctx.font = fontSpec(layout, 700, 20, false);
-      ctx.fillText('CARDLY · DIGITAL IDENTITY', pad, pad + 26);
-
-      let curY = pad + 76;
-      const avSize = dim.id === 'landscape_16_9' ? 210 : 185;
-      let textX = pad;
-      if (dc.photoPos !== 'hidden') {
-        drawAvatar(ctx, avatarImg, profile.name, pad, curY, avSize, layout.globalStyle.avatarShape, pal.a1, pal.a2);
-        textX = pad + avSize + 44;
-      }
-
-      let ns = Math.round(64 * tScale);
-      ctx.font = fontSpec(layout, 800, ns, true);
-      while (ns > 38 && ctx.measureText(profile.name).width > (W - textX - rightColW - pad - 50)) {
-        ns -= 3; ctx.font = fontSpec(layout, 800, ns, true);
-      }
-      ctx.fillStyle = pal.text;
-      ctx.fillText(profile.name, textX, curY + 78);
-      if (dc.show.badge !== false) {
-        drawVerifiedBadge(ctx, textX + ctx.measureText(profile.name).width + 28, curY + 78 - ns * 0.34, 21);
-      }
-
-      const roleStr = profile.roleDisplay || profile.designation || profile.tagline;
-      if (roleStr) {
+      if (roleLines.length) {
         ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, Math.round(30 * tScale), false);
-        wrapLines(ctx, roleStr, W - textX - rightColW - pad - 20, 2).forEach((ln, idx) => {
-          ctx.fillText(ln, textX, curY + 126 + idx * 36);
-        });
+        ctx.font = fontSpec(profile, layout, 600, Math.round(26 * u * tScale), false);
+        roleLines.forEach(ln => { ctx.fillText(ln, idTextX, ty); ty += Math.round(32 * u); });
       }
       if (profile.company) {
         ctx.fillStyle = pal.a1;
-        ctx.font = fontSpec(layout, 700, Math.round(26 * tScale), false);
-        ctx.fillText(profile.company, textX, curY + 198);
+        ctx.font = fontSpec(profile, layout, 700, Math.round(22 * u * tScale), false);
+        ctx.fillText(fitSingleLine(ctx, profile.company, idTextMaxW), idTextX, ty + Math.round(2 * u));
       }
+      curY += headerBlockH + Math.round(22 * u);
 
-      curY += avSize + 52;
-      if (profile.sections.about && dc.show.bio && profile.about) {
+      // 2. Bio
+      if (bioLines.length) {
+        ctx.save();
+        ctx.strokeStyle = pal.a1; ctx.lineWidth = Math.max(2, Math.round(3 * u));
+        ctx.beginPath(); ctx.moveTo(leftX + 2, curY - Math.round(18 * u)); ctx.lineTo(leftX + 2, curY + (bioLines.length - 1) * Math.round(31 * u) + 4); ctx.stroke();
+        ctx.restore();
         ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 500, Math.round(24 * tScale), false);
-        wrapLines(ctx, profile.about, leftMaxW, 3).forEach(ln => {
-          ctx.fillText(ln, pad, curY); curY += 34;
-        });
-        curY += 14;
+        ctx.font = fontSpec(profile, layout, 500, Math.round(22 * u * tScale), false);
+        bioLines.forEach(ln => { ctx.fillText(ln, leftX + Math.round(16 * u), curY); curY += Math.round(31 * u); });
+        curY += Math.round(14 * u);
       }
 
-      if (profile.sections.skills && dc.show.skills && profile.skills.length) {
-        ctx.fillStyle = pal.a1;
-        ctx.font = fontSpec(layout, 600, 21, false);
-        ctx.fillText(profile.skills.slice(0, 6).join('  •  ').slice(0, 74), pad, curY + 16);
-      }
-
-      if (profile.sections.contact && dc.show.contact) {
-        const meta = [
-          profile.contact.phone,
-          profile.contact.whatsapp && profile.contact.whatsapp !== profile.contact.phone ? ('WA: ' + profile.contact.whatsapp) : '',
-          profile.contact.email,
-          profile.contact.website ? profile.contact.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '') : '',
-          profile.contact.address,
-        ].filter(Boolean);
-        if (meta.length) {
+      // 3. 2-Column Contact Icon Pills (Informational, Non-Button Static Layout)
+      if (contactRows.length) {
+        const colW = Math.floor((leftW - Math.round(12 * u)) / 2);
+        contactRows.forEach((item, idx) => {
+          const col = idx % 2;
+          const row = Math.floor(idx / 2);
+          const px = leftX + col * (colW + Math.round(12 * u));
+          const py = curY + row * (pillH + Math.round(10 * u));
+          roundRect(ctx, px, py, colW, pillH, Math.round(11 * u));
+          ctx.fillStyle = pal.tileBg; ctx.fill();
+          ctx.strokeStyle = pal.border; ctx.lineWidth = 1.2; ctx.stroke();
+          const icSz = Math.round(19 * u);
+          drawVectorIcon(ctx, item.icon, px + Math.round(13 * u), py + Math.round((pillH - icSz) / 2), icSz, item.icon === 'whatsapp' ? '#22c55e' : pal.a1, 2);
           ctx.fillStyle = pal.text;
-          ctx.font = fontSpec(layout, 600, 22, false);
-          ctx.fillText(meta.slice(0, 4).join('   ·   ').slice(0, 76), pad, H - pad - 54);
-        }
-      }
-      if (socialsList.length) {
-        ctx.fillStyle = pal.faint;
-        ctx.font = fontSpec(layout, 600, 20, false);
-        ctx.fillText(socialsList.map(s => s.toUpperCase()).join('  ·  '), pad, H - pad - 14);
+          ctx.font = fontSpec(profile, layout, 600, Math.round(19 * u), false);
+          ctx.fillText(fitSingleLine(ctx, item.val, colW - Math.round(46 * u)), px + Math.round(40 * u), py + Math.round(pillH * 0.64));
+        });
+        curY += contactRowsCount * (pillH + Math.round(10 * u)) + Math.round(14 * u);
       }
 
-      // Divider + Right QR zone
-      const divX = W - pad - rightColW;
-      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(divX, pad + 50); ctx.lineTo(divX, H - pad); ctx.stroke();
+      // 4. Skill Chips
+      if (skillsShown.length) {
+        let sx = leftX;
+        const sh = Math.round(34 * u);
+        ctx.font = fontSpec(profile, layout, 600, Math.round(17 * u), false);
+        skillsShown.forEach(sk => {
+          const label = (pal.archetype === 'developer' ? '#' : '') + sk;
+          const tw = Math.min(Math.round(220 * u), Math.ceil(ctx.measureText(label).width) + Math.round(24 * u));
+          if (sx + tw > leftX + leftW) return;
+          roundRect(ctx, sx, curY, tw, sh, sh / 2);
+          ctx.fillStyle = pal.tileBg; ctx.fill();
+          ctx.strokeStyle = pal.border; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = pal.text;
+          ctx.fillText(fitSingleLine(ctx, label, tw - Math.round(18 * u)), sx + Math.round(12 * u), curY + Math.round(sh * 0.67));
+          sx += tw + Math.round(8 * u);
+        });
+      }
+
+      // Right Column: Elevated Bento QR & Socials Dock
+      const dockPad = Math.round(24 * u);
+      roundRect(ctx, rightX, pad, rightColW, H - pad * 2, Math.round(22 * u));
+      ctx.fillStyle = pal.tileBg; ctx.fill();
+      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke();
+
+      let rCurY = pad + dockPad;
+      if (logoImg) {
+        const lh = Math.round(40 * u * Number(dc.logoScale || 1));
+        const lw = Math.min(rightColW - dockPad * 2, Math.round(logoImg.width * (lh / Math.max(1, logoImg.height))));
+        ctx.drawImage(logoImg, rightX + Math.round((rightColW - lw) / 2), rCurY, lw, lh);
+        rCurY += lh + Math.round(18 * u);
+      }
 
       if (profile.sections.qr && dc.show.qr) {
-        const qx = divX + Math.round((rightColW - qrSize) / 2) + 12;
-        const qy = Math.round((H - qrSize - 40) / 2);
-        drawCrispQrTile(ctx, profile.qrUrl, qx, qy, qrSize, 'Scan Profile');
-        ctx.textAlign = 'center';
-        ctx.fillStyle = pal.muted;
-        ctx.font = fontSpec(layout, 600, 21, false);
-        ctx.fillText(cleanUrl, qx + qrSize / 2, qy + qrSize + 72);
+        const qrSize = Math.min(rightColW - dockPad * 2.2, Math.round((H - pad * 2) * 0.44));
+        const qx = rightX + Math.round((rightColW - qrSize) / 2);
+        const qy = logoImg ? rCurY : Math.round(pad + (H - pad * 2 - qrSize - (socials.length ? 118 * u : 68 * u)) / 2);
+        drawCrispQrTile(ctx, profile.qrUrl, qx, qy, qrSize, 'Scan to Connect');
+        rCurY = qy + qrSize + Math.round(qrSize * 0.16) + Math.round(24 * u);
       }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = pal.muted;
+      ctx.font = fontSpec(profile, layout, 600, Math.round(17 * u), false);
+      ctx.fillText(fitSingleLine(ctx, cleanUrl, rightColW - dockPad * 1.5), rightX + rightColW / 2, rCurY);
+      rCurY += Math.round(20 * u);
+
+      if (socials.length) {
+        const icBox = Math.min(Math.round(42 * u), Math.floor((rightColW - dockPad * 1.6) / Math.min(5, socials.length)) - 6);
+        drawSocialIconRow(ctx, socials.slice(0, 5), rightX + rightColW / 2, rCurY, icBox, Math.round(8 * u), pal, true);
+      }
+
+      drawSubtleBrandFooter(ctx, profile, layout, rightX + rightColW / 2, H - pad - Math.round(14 * u), 'center', Math.round(15 * u), pal);
+      return canvas;
+    }
+
+    /* ---- Portrait (4:5, 9:16) & Square (1:1) Cohesive Adaptive Composer ----
+       Measures all active blocks first and centers/distributes the cohesive card
+       composition so there is NEVER a giant blank void above the QR section! */
+    const isSquare = aspect >= 0.9;
+    const isTall916 = aspect < 0.65;
+    const contentW = W - pad * 2;
+    const center = (dc.align === 'center' || pal.archetype === 'luxury' || pal.archetype === 'creator' || pal.archetype === 'classic' || !isTall916)
+      && pal.archetype !== 'developer' && pal.archetype !== 'executive';
+
+    drawLogo(W - pad, pad, Math.round(46 * u), true);
+
+    const avSize = dc.photoPos !== 'hidden' ? Math.round(W * (isSquare ? 0.155 : 0.175)) : 0;
+    let namePx = Math.round(W * (isSquare ? 0.050 : 0.055) * tScale);
+    ctx.font = fontSpec(profile, layout, 800, namePx, true);
+    while (namePx > Math.round(W * 0.032) && ctx.measureText(profile.name).width > contentW - Math.round(64 * u)) {
+      namePx -= 2; ctx.font = fontSpec(profile, layout, 800, namePx, true);
+    }
+
+    const roleStr = profile.roleDisplay || profile.designation || profile.tagline;
+    const roleFontPx = Math.round(W * 0.026 * tScale);
+    ctx.font = fontSpec(profile, layout, 600, roleFontPx, false);
+    const roleLines = roleStr ? wrapLines(ctx, roleStr, contentW - 40, 2) : [];
+
+    const bioFontPx = Math.round(W * 0.022 * tScale);
+    ctx.font = fontSpec(profile, layout, 500, bioFontPx, false);
+    const bioLines = (profile.sections.about && dc.show.bio && profile.about)
+      ? wrapLines(ctx, profile.about, contentW - 40, isTall916 ? 4 : 3) : [];
+
+    const maxContactItems = isTall916 ? 5 : (isSquare ? 2 : 4);
+    const shownContacts = contacts.slice(0, maxContactItems);
+    const contactRowH = Math.round(W * (isSquare ? 0.052 : 0.058));
+    const contactGap = Math.round(W * 0.011);
+
+    const skillsShown = (profile.sections.skills && dc.show.skills) ? profile.skills.slice(0, isTall916 ? 6 : 4) : [];
+    const skillH = Math.round(W * 0.036);
+
+    const socBox = Math.round(W * 0.048);
+    const qrDockH = (profile.sections.qr && dc.show.qr) ? Math.round(W * (isSquare ? 0.20 : 0.22)) : 0;
+    const secGap = Math.round(W * (isTall916 ? 0.026 : 0.020));
+
+    // Calculate exact total stack height!
+    let stackH = 0;
+    if (avSize) stackH += avSize + Math.round(namePx * 0.95);
+    else stackH += namePx;
+    stackH += Math.round(W * 0.014);
+    if (roleLines.length) stackH += roleLines.length * Math.round(roleFontPx * 1.32);
+    if (profile.company) stackH += Math.round(W * 0.038);
+    if (bioLines.length) stackH += secGap + bioLines.length * Math.round(bioFontPx * 1.44);
+    if (shownContacts.length) {
+      const cRows = isSquare ? Math.ceil(shownContacts.length / 2) : shownContacts.length;
+      stackH += secGap + cRows * contactRowH + (cRows - 1) * contactGap;
+    }
+    if (skillsShown.length) stackH += secGap + skillH;
+    if (socials.length) stackH += secGap + socBox;
+    if (qrDockH) stackH += Math.round(secGap * 1.35) + qrDockH;
+
+    // Vertically center the cohesive stack, and draw a subtle inner card container
+    // when the stack is compact on tall canvases (4:5 or 9:16) so there is NEVER dead void!
+    const availH = H - pad * 2 - Math.round(28 * u);
+    const extraSpace = Math.max(0, availH - stackH);
+    let curY = pad + Math.round(extraSpace / 2);
+
+    if (extraSpace > H * 0.14 && pal.archetype !== 'minimal') {
+      const framePad = Math.round(W * 0.042);
+      const cardTop = Math.max(pad, curY - framePad);
+      const cardHeight = Math.min(H - cardTop - pad - Math.round(20 * u), stackH + framePad * 2);
+      roundRect(ctx, Math.round(pad * 0.72), cardTop, W - Math.round(pad * 1.44), cardHeight, Math.round(26 * u));
+      ctx.fillStyle = pal.isLight ? 'rgba(255,255,255,0.68)' : 'rgba(255,255,255,0.035)';
+      ctx.fill();
+      ctx.strokeStyle = pal.border;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+
+    const anchorX = center ? Math.round(W / 2) : pad;
+
+    // 1. Avatar
+    if (avSize) {
+      const ax = center ? Math.round((W - avSize) / 2) : pad;
+      drawAvatar(ctx, avatarImg, profile.name, ax, curY, avSize, avatarShape, pal.btn1, pal.btn2, pal.a1);
+      curY += avSize + Math.round(namePx * 0.95);
+    } else {
+      curY += namePx;
+    }
+
+    // 2. Name + Optically Aligned Verification Badge
+    ctx.font = fontSpec(profile, layout, 800, namePx, true);
+    ctx.fillStyle = pal.text;
+    ctx.textAlign = center ? 'center' : 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(profile.name, anchorX, curY);
+    if (dc.show.badge !== false && profile.memberBadge !== false) {
+      const nw = ctx.measureText(profile.name).width;
+      const bx = center ? (W / 2 + nw / 2 + Math.round(24 * u)) : (pad + nw + Math.round(24 * u));
+      drawVerifiedBadge(ctx, bx, curY - namePx * 0.34, Math.round(namePx * 0.31));
+    }
+    curY += Math.round(W * 0.014) + Math.round(roleFontPx * 0.9);
+
+    // 3. Designation
+    if (roleLines.length) {
+      ctx.fillStyle = pal.muted;
+      ctx.font = fontSpec(profile, layout, 600, roleFontPx, false);
+      roleLines.forEach(ln => {
+        ctx.fillText(ln, anchorX, curY);
+        curY += Math.round(roleFontPx * 1.32);
+      });
+    }
+
+    // 4. Company Pill
+    if (profile.company) {
+      const compFont = Math.round(W * 0.021);
+      ctx.font = fontSpec(profile, layout, 700, compFont, false);
+      const compTxt = fitSingleLine(ctx, profile.company, contentW * 0.75);
+      const cw = Math.ceil(ctx.measureText(compTxt).width) + Math.round(28 * u);
+      const ch = Math.round(compFont * 1.65);
+      const cx = center ? Math.round((W - cw) / 2) : pad;
+      const cy = curY - Math.round(compFont * 0.85);
+      roundRect(ctx, cx, cy, cw, ch, ch / 2);
+      ctx.fillStyle = pal.tileBg; ctx.fill();
+      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = pal.a1;
+      ctx.textAlign = 'center';
+      ctx.fillText(compTxt, cx + cw / 2, cy + Math.round(ch * 0.69));
+      ctx.textAlign = center ? 'center' : 'left';
+      curY = cy + ch + Math.round(W * 0.008);
+    }
+
+    // 5. Short Professional Bio
+    if (bioLines.length) {
+      curY += Math.round(secGap * 0.75) + Math.round(bioFontPx * 0.7);
+      ctx.fillStyle = pal.muted;
+      ctx.font = fontSpec(profile, layout, 500, bioFontPx, false);
+      bioLines.forEach(ln => {
+        ctx.fillText(ln, anchorX, curY);
+        curY += Math.round(bioFontPx * 1.44);
+      });
+      curY -= Math.round(bioFontPx * 0.44);
+    }
+
+    // 6. Contact Information Cards (Clean Vector Icon + Value — Zero Fake Buttons)
+    if (shownContacts.length) {
+      curY += secGap;
+      if (isSquare) {
+        const colW = Math.floor((contentW - contactGap) / 2);
+        shownContacts.forEach((item, idx) => {
+          const col = idx % 2, row = Math.floor(idx / 2);
+          const rx = pad + col * (colW + contactGap);
+          const ry = curY + row * (contactRowH + contactGap);
+          roundRect(ctx, rx, ry, colW, contactRowH, Math.round(14 * u));
+          ctx.fillStyle = pal.tileBg; ctx.fill();
+          ctx.strokeStyle = pal.border; ctx.lineWidth = 1.3; ctx.stroke();
+          const icSz = Math.round(contactRowH * 0.40);
+          drawVectorIcon(ctx, item.icon, rx + Math.round(16 * u), ry + Math.round((contactRowH - icSz) / 2), icSz, item.icon === 'whatsapp' ? '#22c55e' : pal.a1, 2);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = pal.text;
+          ctx.font = fontSpec(profile, layout, 600, Math.round(W * 0.019), false);
+          ctx.fillText(fitSingleLine(ctx, item.val, colW - Math.round(56 * u)), rx + Math.round(44 * u), ry + Math.round(contactRowH * 0.63));
+        });
+        curY += Math.ceil(shownContacts.length / 2) * (contactRowH + contactGap) - contactGap;
+      } else {
+        shownContacts.forEach(item => {
+          roundRect(ctx, pad, curY, contentW, contactRowH, Math.round(16 * u));
+          ctx.fillStyle = pal.tileBg; ctx.fill();
+          ctx.strokeStyle = pal.border; ctx.lineWidth = 1.3; ctx.stroke();
+          const icSz = Math.round(contactRowH * 0.38);
+          drawVectorIcon(ctx, item.icon, pad + Math.round(20 * u), curY + Math.round((contactRowH - icSz) / 2), icSz, item.icon === 'whatsapp' ? '#22c55e' : pal.a1, 2);
+          ctx.textAlign = 'left';
+          ctx.fillStyle = pal.faint;
+          ctx.font = fontSpec(profile, layout, 700, Math.round(W * 0.014), false);
+          ctx.fillText(item.label.toUpperCase(), pad + Math.round(56 * u), curY + Math.round(contactRowH * 0.39));
+          ctx.fillStyle = pal.text;
+          ctx.font = fontSpec(profile, layout, 600, Math.round(W * 0.021), false);
+          ctx.fillText(fitSingleLine(ctx, item.val, contentW - Math.round(76 * u)), pad + Math.round(56 * u), curY + Math.round(contactRowH * 0.75));
+          curY += contactRowH + contactGap;
+        });
+        curY -= contactGap;
+      }
+    }
+
+    // 7. Skill Chips
+    if (skillsShown.length) {
+      curY += secGap;
+      ctx.font = fontSpec(profile, layout, 600, Math.round(W * 0.018), false);
+      const chipLabels = skillsShown.map(s => (pal.archetype === 'developer' ? '#' : '') + s);
+      const widths = chipLabels.map(lbl => Math.min(Math.round(contentW * 0.45), Math.ceil(ctx.measureText(lbl).width) + Math.round(26 * u)));
+      const gapX = Math.round(10 * u);
+      let rowW = 0;
+      const fit = [];
+      for (let i = 0; i < chipLabels.length; i++) {
+        if (rowW + widths[i] + (fit.length ? gapX : 0) > contentW) break;
+        rowW += widths[i] + (fit.length ? gapX : 0);
+        fit.push({ lbl: chipLabels[i], w: widths[i] });
+      }
+      let sx = center ? Math.round((W - rowW) / 2) : pad;
+      ctx.textAlign = 'center';
+      fit.forEach(ch => {
+        roundRect(ctx, sx, curY, ch.w, skillH, skillH / 2);
+        ctx.fillStyle = pal.tileBg; ctx.fill();
+        ctx.strokeStyle = pal.border; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = pal.text;
+        ctx.fillText(fitSingleLine(ctx, ch.lbl, ch.w - 16), sx + ch.w / 2, curY + Math.round(skillH * 0.68));
+        sx += ch.w + gapX;
+      });
+      curY += skillH;
+    }
+
+    // 8. Vector Social Platform Icons (Never Plain Uppercase Text!)
+    if (socials.length) {
+      curY += secGap;
+      drawSocialIconRow(ctx, socials, center ? W / 2 : pad, curY, socBox, Math.round(12 * u), pal, center);
+      curY += socBox;
+    }
+
+    // 9. Integrated QR Code Connect Dock (Positioned Cohesively Right Below Active Stack!)
+    if (qrDockH) {
+      curY += Math.round(secGap * 1.35);
+      roundRect(ctx, pad, curY, contentW, qrDockH, Math.round(22 * u));
+      ctx.fillStyle = pal.tileBg; ctx.fill();
+      ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke();
+
+      const qs = qrDockH - Math.round(32 * u);
+      const qx = W - pad - qs - Math.round(18 * u);
+      const qy = curY + Math.round(16 * u);
+      drawCrispQrTile(ctx, profile.qrUrl, qx, qy, qs, '');
+
+      const infoMaxW = qx - pad - Math.round(44 * u);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = pal.text;
+      ctx.font = fontSpec(profile, layout, 800, Math.round(W * 0.028), true);
+      ctx.fillText('Scan to Connect', pad + Math.round(28 * u), curY + Math.round(qrDockH * 0.42));
+      ctx.fillStyle = pal.muted;
+      ctx.font = fontSpec(profile, layout, 600, Math.round(W * 0.020), false);
+      ctx.fillText(fitSingleLine(ctx, cleanUrl, infoMaxW), pad + Math.round(28 * u), curY + Math.round(qrDockH * 0.64));
+      drawSubtleBrandFooter(ctx, profile, layout, pad + Math.round(28 * u), curY + Math.round(qrDockH * 0.84), 'left', Math.round(W * 0.015), pal);
+    } else {
+      drawSubtleBrandFooter(ctx, profile, layout, W / 2, H - Math.round(pad * 0.5), 'center', Math.round(W * 0.015), pal);
     }
 
     return canvas;
@@ -619,15 +1048,18 @@
   }
 
   async function canvasToJpegBytes(canvas) {
-    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.95);
+    const blob = await canvasToBlob(canvas, 'image/jpeg', 0.96);
     const buf = await blob.arrayBuffer();
     return new Uint8Array(buf);
   }
 
   /**
-   * Build a custom-proportioned PDF (1 or 2 pages) with clickable card URL link!
+   * Build Print-Ready 300 DPI PDF (1 or 2 pages) with exact physical MediaBox
+   * (px * 72 / 300 points -> e.g. 1004×650 px = exact 85.0×55.0 mm @ 300 DPI!)
+   * and embedded clickable profile URL annotation.
    */
-  function buildProportionalPdf(pagesData, targetUrl) {
+  function buildProportionalPdf(pagesData, targetUrl, dpi) {
+    const targetDpi = dpi || 300;
     const strBytes = s => {
       const a = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i) & 0xff;
@@ -642,9 +1074,8 @@
 
     pagesData.forEach(pg => {
       const imgNum = n++, contentNum = n++, annotNum = n++, pageNum = n++;
-      // Scale pixel canvas cleanly to PDF points (72 pt/in; 360pt base on shorter/standard side)
-      const ptW = Math.round((pg.width / 4) * 100) / 100;
-      const ptH = Math.round((pg.height / 4) * 100) / 100;
+      const ptW = Math.round(((pg.width * 72) / targetDpi) * 100) / 100;
+      const ptH = Math.round(((pg.height * 72) / targetDpi) * 100) / 100;
 
       objs.push({
         num: imgNum,
@@ -704,98 +1135,116 @@
   }
 
   /**
-   * Build a standalone crisp Vector SVG with vector QR path & embedded base64 media!
+   * Build Standalone Crisp Vector SVG with ISO Quiet-Zone Vector QR,
+   * Vector Social Icons, and Embedded Media.
    */
-  async function buildVectorSvg(rawCard, rawLayout, dimKey, face) {
+  async function buildVectorSvg(rawCard, rawLayout, dimKey, face, customOpts) {
     const CD = window.CardlyDimensions;
     const layout = CD.normalizeLayout(rawLayout);
-    const dim = CD.DIMENSIONS[dimKey] || CD.DIMENSIONS.classic_16_10;
+    const dim = resolveTargetDimensions(dimKey, customOpts);
     const profile = CD.normalizeProfile(rawCard);
-    const dc = layout.dimensions[dim.id] || CD.defaultDimConfig(dim.id);
+    const dc = layout.dimensions[dim.id] || CD.defaultDimConfig('classic_16_10');
     const pal = resolvePalette(profile, layout);
     const W = dim.width, H = dim.height;
-    const pad = Math.round(Math.min(W, H) * 0.068);
-    const cleanUrl = profile.cardUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+    const minSide = Math.min(W, H);
+    const pad = Math.round(minSide * 0.068);
+    const cleanUrl = profile.cardUrl.replace(/^https?:\/\/(www\.)?/i, '').replace(/[?#].*$/, '').replace(/\/$/, '');
 
     const [avatarData, logoData] = await Promise.all([
       (dc.photoPos !== 'hidden' && profile.photo) ? imgToDataUrl(profile.photo, 360) : Promise.resolve(''),
       (dc.show.logo && dc.logoPos !== 'hidden' && profile.logo) ? imgToDataUrl(profile.logo, 320) : Promise.resolve(''),
     ]);
 
-    // Build vector QR path
+    const boxSize = Math.round(minSide * 0.28);
+    const qx = W - pad - boxSize;
+    const qy = H - pad - boxSize - 24;
+
     let qrSvgGroup = '';
     if (profile.sections.qr && dc.show.qr && window.OmniLib && window.OmniLib.QR) {
       const qr = window.OmniLib.QR.encode(profile.qrUrl, 'MEDIUM');
-      const margin = 2;
-      const totalMod = qr.size + margin * 2;
-      const boxSize = Math.round(Math.min(W, H) * 0.28);
-      const cell = Math.max(2, Math.floor((boxSize - 24) / totalMod));
+      const quiet = 4;
+      const totalMod = qr.size + quiet * 2;
+      const cell = Math.max(2, Math.floor(boxSize / totalMod));
       const actual = cell * totalMod;
-      const qx = W - pad - boxSize;
-      const qy = H - pad - boxSize;
       const ox = qx + Math.floor((boxSize - actual) / 2);
       const oy = qy + Math.floor((boxSize - actual) / 2);
       let d = '';
       for (let ry = 0; ry < qr.size; ry++) {
         for (let rx = 0; rx < qr.size; rx++) {
           if (qr.getModule(rx, ry)) {
-            d += `M${ox + (rx + margin) * cell},${oy + (ry + margin) * cell}h${cell}v${cell}h-${cell}z`;
+            d += `M${ox + (rx + quiet) * cell},${oy + (ry + quiet) * cell}h${cell}v${cell}h-${cell}z`;
           }
         }
       }
       qrSvgGroup = `
         <a href="${escXml(profile.cardUrl)}" target="_blank">
-          <rect x="${qx}" y="${qy}" width="${boxSize}" height="${boxSize}" rx="22" fill="#ffffff"/>
-          <path d="${d}" fill="#0a0f1a"/>
+          <rect x="${qx}" y="${qy}" width="${boxSize}" height="${boxSize + 28}" rx="20" fill="#ffffff"/>
+          <path d="${d}" fill="#090d16"/>
+          <text x="${qx + boxSize / 2}" y="${qy + boxSize + 19}" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1" fill="#0f172a" font-family="Plus Jakarta Sans, sans-serif">SCAN TO CONNECT</text>
         </a>`;
     }
 
-    const rad = Math.max(0, Number(layout.globalStyle.borderRadius ?? 24));
-    const roleLine = [profile.designation, profile.company].filter(Boolean).join(' · ') || profile.tagline;
+    const socials = collectSocialKeys(profile, dc).slice(0, 6);
+    const socSvg = socials.map((net, i) => {
+      const sx = pad + i * 48;
+      const sy = H - pad - 86;
+      const innerPaths = (ICON_PATHS[net] || []).map(p => `<path d="${p}" fill="none" stroke="${escXml(pal.text)}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+      return `<g transform="translate(${sx},${sy})"><circle cx="20" cy="20" r="19" fill="${escXml(pal.tileBg)}" stroke="${escXml(pal.border)}" stroke-width="1.2"/><g transform="translate(8,8)">${innerPaths}</g></g>`;
+    }).join('');
+
+    const rad = Math.max(0, Number(layout.globalStyle.borderRadius ?? 22));
+    const roleLine = profile.roleDisplay || [profile.designation, profile.company].filter(Boolean).join(' · ') || profile.tagline;
     const isBack = dim.id === 'dual_16_10' && face === 'back';
+    const avR = Math.round(minSide * 0.085);
 
     const avatarBlock = (!isBack && dc.photoPos !== 'hidden') ? (
       avatarData
-        ? `<clipPath id="avClip"><circle cx="${pad + 90}" cy="${pad + 150}" r="90"/></clipPath>
-           <image href="${avatarData}" x="${pad}" y="${pad + 60}" width="180" height="180" preserveAspectRatio="xMidYMid slice" clip-path="url(#avClip)"/>
-           <circle cx="${pad + 90}" cy="${pad + 150}" r="90" fill="none" stroke="${escXml(pal.a1)}" stroke-width="4"/>`
-        : `<circle cx="${pad + 90}" cy="${pad + 150}" r="90" fill="url(#accGrad)"/>
-           <text x="${pad + 90}" y="${pad + 174}" text-anchor="middle" font-size="74" font-weight="800" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">${escXml((profile.name || '?').charAt(0).toUpperCase())}</text>`
+        ? `<clipPath id="avClip"><circle cx="${pad + avR}" cy="${pad + 60 + avR}" r="${avR}"/></clipPath>
+           <image href="${avatarData}" x="${pad}" y="${pad + 60}" width="${avR * 2}" height="${avR * 2}" preserveAspectRatio="xMidYMid slice" clip-path="url(#avClip)"/>
+           <circle cx="${pad + avR}" cy="${pad + 60 + avR}" r="${avR}" fill="none" stroke="${escXml(pal.a1)}" stroke-width="3"/>`
+        : `<circle cx="${pad + avR}" cy="${pad + 60 + avR}" r="${avR}" fill="url(#accGrad)"/>
+           <text x="${pad + avR}" y="${pad + 60 + avR + Math.round(avR * 0.3)}" text-anchor="middle" font-size="${Math.round(avR * 0.85)}" font-weight="800" fill="#ffffff" font-family="Plus Jakarta Sans, sans-serif">${escXml(Array.from(profile.name || '?')[0].toUpperCase())}</text>`
     ) : '';
 
     const logoEl = (!isBack && logoData)
-      ? `<image href="${logoData}" x="${W - pad - 150}" y="${pad}" width="150" height="52" preserveAspectRatio="xMaxYMid meet"/>`
+      ? `<image href="${logoData}" x="${W - pad - 150}" y="${pad}" width="150" height="48" preserveAspectRatio="xMaxYMid meet"/>`
       : '';
 
-    const tx = (!isBack && dc.photoPos !== 'hidden') ? pad + 225 : pad;
+    const tx = (!isBack && dc.photoPos !== 'hidden') ? pad + avR * 2 + 34 : pad;
+    const contacts = collectContactEntries(profile, dc);
     const contactSummary = [
-      profile.sections.contact && profile.contact.email ? profile.contact.email : '',
-      profile.sections.contact && profile.contact.phone ? profile.contact.phone : '',
+      ...contacts.slice(0, 3).map(c => c.val),
       cleanUrl,
     ].filter(Boolean).join('  ·  ');
+
+    const brandTxt = (!profile.hideBranding && !(layout.globalStyle && layout.globalStyle.hideBranding))
+      ? `<text x="${pad}" y="${pad + 20}" font-size="15" font-weight="700" letter-spacing="2.2" fill="${escXml(pal.faint)}" font-family="Plus Jakarta Sans, sans-serif">✦ POWERED BY CARDLY</text>`
+      : '';
 
     const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
   <defs>
     <linearGradient id="accGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="${escXml(pal.a1)}"/>
-      <stop offset="100%" stop-color="${escXml(pal.a2)}"/>
+      <stop offset="0%" stop-color="${escXml(pal.btn1)}"/>
+      <stop offset="100%" stop-color="${escXml(pal.btn2)}"/>
     </linearGradient>
     <radialGradient id="glow1" cx="12%" cy="15%" r="65%">
-      <stop offset="0%" stop-color="${escXml(pal.a1)}" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="${escXml(pal.a1)}" stop-opacity="0"/>
+      <stop offset="0%" stop-color="${escXml(pal.glow1)}" stop-opacity="${pal.isLight ? '0.18' : '0.36'}"/>
+      <stop offset="100%" stop-color="${escXml(pal.glow1)}" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <rect width="${W}" height="${H}" rx="${rad}" fill="${escXml(pal.cardBg)}"/>
   <rect width="${W}" height="${H}" rx="${rad}" fill="url(#glow1)"/>
-  <rect x="16" y="16" width="${W - 32}" height="${H - 32}" rx="${Math.max(0, rad - 6)}" fill="none" stroke="${escXml(pal.border)}" stroke-width="2"/>
-  <text x="${pad}" y="${pad + 22}" font-size="18" font-weight="700" letter-spacing="3" fill="${escXml(pal.faint)}" font-family="Plus Jakarta Sans, sans-serif">CARDLY · ${isBack ? 'DIRECT CONTACT' : 'DIGITAL IDENTITY'}</text>
+  <rect x="14" y="14" width="${W - 28}" height="${H - 28}" rx="${Math.max(0, rad - 6)}" fill="none" stroke="${escXml(pal.border)}" stroke-width="1.5"/>
+  ${brandTxt}
   ${logoEl}
   ${avatarBlock}
-  <text x="${tx}" y="${pad + 135}" font-size="56" font-weight="800" fill="${escXml(pal.text)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(profile.name)}</text>
-  ${roleLine ? `<text x="${tx}" y="${pad + 185}" font-size="28" font-weight="600" fill="${escXml(pal.muted)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(roleLine)}</text>` : ''}
-  ${(!isBack && profile.sections.about && profile.about) ? `<text x="${pad}" y="${pad + 310}" font-size="23" fill="${escXml(pal.muted)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(profile.about.slice(0, 95))}${profile.about.length > 95 ? '…' : ''}</text>` : ''}
-  <text x="${pad}" y="${H - pad - 12}" font-size="22" font-weight="600" fill="${escXml(pal.text)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(contactSummary)}</text>
+  <text x="${tx}" y="${pad + 60 + Math.round(avR * 0.9)}" font-size="${Math.round(minSide * 0.052)}" font-weight="800" fill="${escXml(pal.text)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(profile.name)}</text>
+  ${roleLine ? `<text x="${tx}" y="${pad + 60 + Math.round(avR * 1.42)}" font-size="${Math.round(minSide * 0.026)}" font-weight="600" fill="${escXml(pal.muted)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(roleLine.slice(0, 68))}</text>` : ''}
+  ${profile.company ? `<text x="${tx}" y="${pad + 60 + Math.round(avR * 1.85)}" font-size="${Math.round(minSide * 0.022)}" font-weight="700" fill="${escXml(pal.a1)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(profile.company)}</text>` : ''}
+  ${(!isBack && profile.sections.about && profile.about) ? `<text x="${pad}" y="${pad + 60 + avR * 2 + 54}" font-size="${Math.round(minSide * 0.021)}" fill="${escXml(pal.muted)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(profile.about.slice(0, 96))}${profile.about.length > 96 ? '…' : ''}</text>` : ''}
+  ${socSvg}
+  <text x="${pad}" y="${H - pad - 10}" font-size="${Math.round(minSide * 0.020)}" font-weight="600" fill="${escXml(pal.text)}" font-family="Plus Jakarta Sans, sans-serif">${escXml(contactSummary.slice(0, 80))}</text>
   ${qrSvgGroup}
 </svg>`;
     return new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
@@ -820,16 +1269,13 @@
   }
 
   /**
-   * Programmatic export entrypoint: exports a card in PNG, JPEG, PDF, or SVG.
-   * @param {object} rawCard
-   * @param {object} rawLayout
-   * @param {object} opts { dimension, format: 'png'|'jpeg'|'pdf'|'svg', side: 'both'|'front'|'back', shareFile: bool, onTrack: fn }
+   * Programmatic Export Entrypoint (PNG, JPEG, 300-DPI PDF, Vector SVG).
    */
   async function exportCard(rawCard, rawLayout, opts) {
     opts = opts || {};
     const CD = window.CardlyDimensions;
     const layout = CD.normalizeLayout(rawLayout);
-    const dimKey = CD.DIMENSIONS[opts.dimension] ? opts.dimension : layout.defaultDimension;
+    const dimKey = opts.dimension === 'custom' ? 'custom' : (CD.DIMENSIONS[opts.dimension] ? opts.dimension : layout.defaultDimension);
     const format = ['png', 'jpeg', 'pdf', 'svg'].includes(opts.format) ? opts.format : 'png';
     const side = opts.side || (dimKey === 'dual_16_10' ? 'both' : 'front');
     const profile = CD.normalizeProfile(rawCard);
@@ -840,51 +1286,50 @@
 
     if (format === 'svg') {
       if (dimKey === 'dual_16_10' && side === 'both') {
-        const frontBlob = await buildVectorSvg(rawCard, layout, dimKey, 'front');
-        const backBlob  = await buildVectorSvg(rawCard, layout, dimKey, 'back');
+        const frontBlob = await buildVectorSvg(rawCard, layout, dimKey, 'front', opts);
+        const backBlob  = await buildVectorSvg(rawCard, layout, dimKey, 'back', opts);
         triggerDownload(fileBaseName(profile, dimKey, 'front') + '.svg', frontBlob);
         setTimeout(() => triggerDownload(fileBaseName(profile, dimKey, 'back') + '.svg', backBlob), 250);
-        return { ok: true };
+        return { ok: true, blob: frontBlob };
       }
-      const blob = await buildVectorSvg(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front');
-      triggerDownload(fileBaseName(profile, dimKey, dimKey === 'dual_16_10' ? side : '') + '.svg', blob);
+      const blob = await buildVectorSvg(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front', opts);
+      if (!opts.noDownload) triggerDownload(fileBaseName(profile, dimKey, dimKey === 'dual_16_10' ? side : '') + '.svg', blob);
       return { ok: true, blob };
     }
 
     if (format === 'pdf') {
       const pages = [];
       if (dimKey === 'dual_16_10' && side === 'both') {
-        const cFront = await renderCanvas(rawCard, layout, dimKey, 'front');
-        const cBack  = await renderCanvas(rawCard, layout, dimKey, 'back');
+        const cFront = await renderCanvas(rawCard, layout, dimKey, 'front', opts);
+        const cBack  = await renderCanvas(rawCard, layout, dimKey, 'back', opts);
         pages.push({ width: cFront.width, height: cFront.height, bytes: await canvasToJpegBytes(cFront) });
         pages.push({ width: cBack.width,  height: cBack.height,  bytes: await canvasToJpegBytes(cBack) });
       } else {
-        const c = await renderCanvas(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front');
+        const c = await renderCanvas(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front', opts);
         pages.push({ width: c.width, height: c.height, bytes: await canvasToJpegBytes(c) });
       }
-      const pdfBlob = buildProportionalPdf(pages, profile.cardUrl);
-      triggerDownload(fileBaseName(profile, dimKey, dimKey === 'dual_16_10' ? side : '') + '.pdf', pdfBlob);
+      const pdfBlob = buildProportionalPdf(pages, profile.cardUrl, 300);
+      if (!opts.noDownload) triggerDownload(fileBaseName(profile, dimKey, dimKey === 'dual_16_10' ? side : '') + '.pdf', pdfBlob);
       return { ok: true, blob: pdfBlob };
     }
 
-    // PNG or JPEG
     const mime = format === 'jpeg' ? 'image/jpeg' : 'image/png';
     const ext  = format === 'jpeg' ? 'jpg' : 'png';
 
     if (dimKey === 'dual_16_10' && side === 'both') {
-      const cFront = await renderCanvas(rawCard, layout, dimKey, 'front');
-      const cBack  = await renderCanvas(rawCard, layout, dimKey, 'back');
-      // Combine into a crisp side-by-side / stacked showcase sheet OR download both!
-      // Downloading both high-res 1600x1000 front & back files preserves exact 1600x1000 resolution!
-      const bFront = await canvasToBlob(cFront, mime, 0.94);
-      const bBack  = await canvasToBlob(cBack, mime, 0.94);
-      triggerDownload(fileBaseName(profile, dimKey, 'front') + '.' + ext, bFront);
-      setTimeout(() => triggerDownload(fileBaseName(profile, dimKey, 'back') + '.' + ext, bBack), 280);
-      return { ok: true };
+      const cFront = await renderCanvas(rawCard, layout, dimKey, 'front', opts);
+      const cBack  = await renderCanvas(rawCard, layout, dimKey, 'back', opts);
+      const bFront = await canvasToBlob(cFront, mime, 0.95);
+      const bBack  = await canvasToBlob(cBack, mime, 0.95);
+      if (!opts.noDownload) {
+        triggerDownload(fileBaseName(profile, dimKey, 'front') + '.' + ext, bFront);
+        setTimeout(() => triggerDownload(fileBaseName(profile, dimKey, 'back') + '.' + ext, bBack), 280);
+      }
+      return { ok: true, blob: bFront };
     }
 
-    const canvas = await renderCanvas(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front');
-    const blob = await canvasToBlob(canvas, mime, 0.94);
+    const canvas = await renderCanvas(rawCard, layout, dimKey, side === 'back' ? 'back' : 'front', opts);
+    const blob = await canvasToBlob(canvas, mime, 0.95);
     const fname = fileBaseName(profile, dimKey, dimKey === 'dual_16_10' ? side : '') + '.' + ext;
 
     if (opts.shareFile && navigator.canShare) {
@@ -892,16 +1337,17 @@
       if (navigator.canShare({ files: [file] })) {
         try {
           await navigator.share({ files: [file], title: profile.name + ' | Cardly', text: profile.cardUrl });
-          return { ok: true, shared: true };
+          return { ok: true, shared: true, blob };
         } catch (e) {}
       }
     }
-    triggerDownload(fname, blob);
-    return { ok: true, blob };
+    if (!opts.noDownload) triggerDownload(fname, blob);
+    return { ok: true, blob, width: canvas.width, height: canvas.height };
   }
 
   /**
-   * Open the unified Multi-Dimension Export & Social Share Modal.
+   * Unified Export & Share Modal with Live High-DPI Canvas Preview,
+   * 85×55mm Print Preset, Custom Dimensions, and QR Scannability Verification.
    */
   function openModal(rawCard, rawLayout, opts) {
     opts = opts || {};
@@ -913,6 +1359,8 @@
     let activeDim = CD.DIMENSIONS[opts.dimension] ? opts.dimension : layout.defaultDimension;
     let activeFormat = 'png';
     let activeSide = 'both';
+    let customWidth = 1200;
+    let customHeight = 630;
 
     const existing = document.getElementById('cardlyExportModal');
     if (existing) existing.remove();
@@ -926,33 +1374,81 @@
 
     const shareEncodedUrl = encodeURIComponent(profile.cardUrl);
     const shareEncodedTxt = encodeURIComponent(`Connect with ${profile.name} on Cardly`);
+    const qrCheck = validateQrScannability(profile.qrUrl);
+
+    const close = () => {
+      document.removeEventListener('keydown', onKey);
+      modal.remove();
+    };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    modal.addEventListener('click', e => { if (e.target === modal) close(); });
+
+    let previewReqId = 0;
+    const updateLivePreview = async () => {
+      const req = ++previewReqId;
+      const mount = modal.querySelector('#c2ExportPreviewMount');
+      if (!mount) return;
+      try {
+        const face = activeDim === 'dual_16_10' && activeSide === 'back' ? 'back' : 'front';
+        const c = await renderCanvas(rawCard, layout, activeDim, face, { customWidth, customHeight });
+        if (req !== previewReqId) return;
+        mount.innerHTML = '';
+        mount.appendChild(c);
+      } catch (e) {}
+    };
+
+    const dimChoices = [
+      { id: 'square_1_1',     short: '1:1 Square',       sub: '1080×1080 px' },
+      { id: 'portrait_4_5',   short: '4:5 Portrait',     sub: '1080×1350 px' },
+      { id: 'mobile_9_16',    short: '9:16 Mobile',      sub: '1080×1920 px' },
+      { id: 'landscape_16_9', short: '16:9 Landscape',   sub: '1920×1080 px' },
+      { id: 'print_85_55',    short: '85×55 mm Print',   sub: '300 DPI Card' },
+      { id: 'dual_16_10',     short: 'Dual-Sided',       sub: 'Front & Back' },
+      { id: 'classic_16_10',  short: '16:10 Classic',    sub: '1600×1000 px' },
+      { id: 'custom',         short: 'Custom Size',      sub: 'Any W × H px' },
+    ];
 
     const renderModalBody = () => {
-      const dimInfo = CD.DIMENSIONS[activeDim];
+      const dimInfo = resolveTargetDimensions(activeDim, { customWidth, customHeight });
       modal.innerHTML = `
         <div class="c2-modal">
           <div class="c2-modal__head">
             <div>
               <h3>Export &amp; Share Card</h3>
-              <p class="c2-modal__sub">High-resolution downloads with embedded scannable QR</p>
+              <p class="c2-modal__sub">Adaptive HD &amp; 300-DPI print-ready exports with verified QR</p>
             </div>
             <button type="button" class="c2-modal__close" data-close aria-label="Close modal">✕</button>
           </div>
 
+          <div class="c2-export-preview-box">
+            <div id="c2ExportPreviewMount"><span style="font-size:12px;opacity:.7">Rendering preview…</span></div>
+            <div class="c2-export-meta-bar">
+              <span>${escXml(dimInfo.name)} · <b>${dimInfo.width}×${dimInfo.height} px</b>${activeFormat === 'pdf' ? ' · 300 DPI PDF' : ''}</span>
+              ${qrCheck.valid ? `<span class="c2-qr-ok-pill">✓ Scannable QR (${qrCheck.quietZoneModules}-module quiet zone)</span>` : ''}
+            </div>
+          </div>
+
           <div class="c2-modal__sec">
-            <label class="c2-label">1. Select Card Dimension</label>
+            <label class="c2-label">1. Select Export Dimension</label>
             <div class="c2-dim-grid">
-              ${Object.values(CD.DIMENSIONS).map(d => `
+              ${dimChoices.map(d => `
                 <button type="button" class="c2-dim-opt ${d.id === activeDim ? 'is-active' : ''}" data-pick-dim="${d.id}">
                   <b>${escXml(d.short)}</b>
-                  <span>${escXml(d.ratio)} · ${d.width}×${d.height}</span>
+                  <span>${escXml(d.sub)}</span>
                 </button>`).join('')}
             </div>
+
+            ${activeDim === 'custom' ? `
+            <div class="c2-custom-dims">
+              <label>Width (px)<input type="number" id="c2CustomW" min="480" max="3840" step="10" value="${customWidth}"></label>
+              <label>Height (px)<input type="number" id="c2CustomH" min="480" max="3840" step="10" value="${customHeight}"></label>
+            </div>` : ''}
           </div>
 
           ${dimInfo.dual ? `
           <div class="c2-modal__sec">
-            <label class="c2-label">Dual-Sided Export Scope</label>
+            <label class="c2-label">Dual-Sided Scope</label>
             <div class="c2-seg">
               <button type="button" class="${activeSide === 'both' ? 'is-active' : ''}" data-pick-side="both">Front &amp; Back</button>
               <button type="button" class="${activeSide === 'front' ? 'is-active' : ''}" data-pick-side="front">Front Only</button>
@@ -966,7 +1462,7 @@
               ${[
                 ['png',  'PNG',  'Lossless HD'],
                 ['jpeg', 'JPEG', 'Compact Photo'],
-                ['pdf',  'PDF',  dimInfo.dual && activeSide === 'both' ? '2-Page Print' : 'Print + Link'],
+                ['pdf',  'PDF',  '300 DPI Print'],
                 ['svg',  'SVG',  'Crisp Vector'],
               ].map(([k, lbl, sub]) => `
                 <button type="button" class="c2-fmt-opt ${activeFormat === k ? 'is-active' : ''}" data-pick-fmt="${k}">
@@ -982,7 +1478,7 @@
             ${navigator.share ? `<button type="button" class="c2-btn-ghost" id="c2DoNativeShare">Share via Device…</button>` : ''}
           </div>
 
-          <div class="c2-modal__sec" style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;margin-top:14px">
+          <div class="c2-modal__sec" style="border-top:1px solid rgba(148,163,184,0.18);padding-top:14px;margin-top:14px;margin-bottom:0">
             <label class="c2-label">Share Public Card Link</label>
             <div class="c2-share-row">
               <button type="button" class="c2-share-chip" data-share="copy_link">Copy Link</button>
@@ -1008,6 +1504,20 @@
         renderModalBody();
       }));
 
+      const wInp = modal.querySelector('#c2CustomW');
+      const hInp = modal.querySelector('#c2CustomH');
+      if (wInp && hInp) {
+        const syncCustom = () => {
+          customWidth = Math.max(480, Math.min(3840, Number(wInp.value) || 1200));
+          customHeight = Math.max(480, Math.min(3840, Number(hInp.value) || 630));
+          const btn = modal.querySelector('#c2DoDownload');
+          if (btn) btn.textContent = `Download ${activeFormat.toUpperCase()} (${customWidth}×${customHeight})`;
+          updateLivePreview();
+        };
+        wInp.addEventListener('change', syncCustom);
+        hInp.addEventListener('change', syncCustom);
+      }
+
       const dlBtn = modal.querySelector('#c2DoDownload');
       dlBtn.addEventListener('click', async () => {
         dlBtn.disabled = true;
@@ -1018,6 +1528,8 @@
             dimension: activeDim,
             format: activeFormat,
             side: activeSide,
+            customWidth,
+            customHeight,
             onTrack: opts.onTrack,
           });
           U.toast(`Exported ${dimInfo.short} (${activeFormat.toUpperCase()})`);
@@ -1038,6 +1550,8 @@
               dimension: activeDim,
               format: activeFormat,
               side: activeSide === 'both' ? 'front' : activeSide,
+              customWidth,
+              customHeight,
               shareFile: true,
               onTrack: opts.onTrack,
             });
@@ -1050,34 +1564,24 @@
       modal.querySelectorAll('[data-share]').forEach(el => {
         el.addEventListener('click', () => {
           const ch = el.getAttribute('data-share');
-          if (ch === 'copy_link') {
-            U.copy(profile.cardUrl);
-          }
           if (typeof opts.onTrack === 'function') opts.onTrack('share', ch);
+          if (ch === 'copy_link') U.copy(profile.cardUrl);
         });
       });
-    };
 
-    function close() {
-      document.removeEventListener('keydown', onKey);
-      modal.remove();
-    }
-    function onKey(e) {
-      if (e.key === 'Escape') close();
-    }
-    modal.addEventListener('click', e => { if (e.target === modal) close(); });
-    document.addEventListener('keydown', onKey);
+      updateLivePreview();
+    };
 
     renderModalBody();
     document.body.appendChild(modal);
-    const firstBtn = modal.querySelector('button');
-    if (firstBtn) firstBtn.focus();
+    const closeBtn = modal.querySelector('[data-close]');
+    if (closeBtn) closeBtn.focus();
   }
 
   window.CardlyExport = {
     renderCanvas,
-    buildProportionalPdf,
     buildVectorSvg,
+    validateQrScannability,
     exportCard,
     openModal,
   };

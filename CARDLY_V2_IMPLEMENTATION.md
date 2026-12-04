@@ -165,3 +165,15 @@ All mutating `POST` endpoints require a valid `csrf_token` (returning HTTP `403`
 - **New — Cardly Contacts Dashboard (`/contacts`):** Save Cardly profiles, search & filter, organize with custom groups, write private notes, favorite contacts, merge duplicates, export `.vcf`/`.csv` with live privacy enforcement, and exchange digital business cards.
 - **New — Multi-Dimension HD Exports:** Export any dimension in exact-resolution `PNG`, `JPEG`, clickable print-ready `PDF` (including 2-page Front & Back PDF), and standalone vector `SVG` with scannable `?src=qr` QR codes.
 - **New — Privacy-First Analytics:** Track impressions, dimension views, QR scans, save attempts vs. confirmed saves, VCF downloads, link clicks, exports, and shares with zero visitor PII stored.
+
+
+---
+
+## 13. v2.1 Complete Design System, 12-Template & 300-DPI Export Overhaul
+
+### Root Causes Identified & Resolved
+1. **Rigid Aspect-Ratio Whitespace & Portrait Export Gaps:** Fixed `justify-content: space-between` voids and `.cd-frame--fluid` rigid `min-height` rules on sparse cards, and replaced top/bottom pinned Canvas blocks in `assets/js/cardly-export.js` with a two-pass adaptive height measurement & cohesive card stack composer.
+2. **Box-Sizing & Overflow Clipping:** Added self-contained `box-sizing: border-box` and `justify-content: safe center` across `.cd-card` containers so QR docks and top avatars never clip at narrow or dense sizes, with zero horizontal overflow verified from `320px` to `1920px`.
+3. **Three-Layer Centralized Design Tokens (`assets/css/cardly-dimensions.css`):** Structured Primitive (`--cd-prim-*`), Semantic (`--cd-bg`, `--cd-surface`, `--cd-text`, `--cd-border`, WCAG `>= 4.6:1` `--cd-a1-ink`), and Component (`--cd-av-size`, `--cd-qr-size`, `--cd-pad`, `--cd-gap`) tokens supporting Light and Dark modes.
+4. **12 Genuinely Distinct Template Archetypes (`includes/cardly.php`, `assets/js/cardly-dimensions.js`):** Introduced `executive`, `minimal`, `luxury`, `glass`, `creator`, `developer`, `corporate`, `classic`, `bento`, `gradient`, `monochrome`, and `editorial` with distinct header chrome, grid geometry, avatar framing, typography pairings, and surfaces while preserving 100% backward compatibility with all legacy template keys and saved user layout overrides.
+5. **Print-Ready 300 DPI & Custom-Dimension Export Engine (`assets/js/cardly-export.js`):** Added ISO `85 × 55 mm` (`1004 × 650 px @ 300 DPI`, PDF `MediaBox [0 0 240.96 156.00]`), `Custom W × H px` exports, live high-DPI modal previews, ISO 4-module quiet-zone QR validation, Canvas `Path2D` + SVG vector social/contact icons (including **TikTok**), removal of interactive-looking CTA buttons on static exports, NFC `?src=nfc` attribution readiness, and subtle `Powered by Cardly` (`Your identity. One card. Infinite connections.`) branding with `hideBranding` white-label support.

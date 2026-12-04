@@ -24,8 +24,8 @@ if (is_file(__DIR__ . '/config.local.php')) {
 /* -------------------------------------------------------------------------
  * Environment
  * ---------------------------------------------------------------------- */
-define('OMNITOOLS_VERSION', '2.0.1');
-define('CARDLY_VERSION', '2.0.1');
+define('OMNITOOLS_VERSION', '2.1.0');
+define('CARDLY_VERSION', '2.1.0');
 
 // Toggle to false on production to hide detailed PHP errors.
 if (!defined('DEBUG_MODE')) define('DEBUG_MODE', false);

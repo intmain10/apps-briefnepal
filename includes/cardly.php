@@ -155,24 +155,41 @@ CREATE TABLE IF NOT EXISTS cardly_analytics_events (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 SQL;
 
-/** Curated card themes (the "templates"). accent = [from, to] gradient. */
+/**
+ * Curated Cardly Design System Templates.
+ * Includes the 12 flagship distinct architectural templates plus legacy aliases
+ * so every pre-existing card preserves its exact saved key and palette.
+ */
 function cardly_templates(): array
 {
     return [
-        'creator'      => ['name' => 'Creator',        'accent' => ['#f59e0b', '#ef4444']],
-        'business'     => ['name' => 'Business',       'accent' => ['#0071e3', '#1e3a8a']],
-        'freelancer'   => ['name' => 'Freelancer',     'accent' => ['#10b981', '#06b6d4']],
-        'developer'    => ['name' => 'Developer',      'accent' => ['#6366f1', '#8b5cf6']],
-        'student'      => ['name' => 'Student',        'accent' => ['#06b6d4', '#3b82f6']],
-        'music'        => ['name' => 'Music Artist',   'accent' => ['#ec4899', '#8b5cf6']],
-        'photographer' => ['name' => 'Photographer',   'accent' => ['#0f172a', '#475569']],
-        'gym'          => ['name' => 'Gym Trainer',    'accent' => ['#ef4444', '#f59e0b']],
-        'startup'      => ['name' => 'Startup Founder','accent' => ['#7c3aed', '#2997ff']],
-        'doctor'       => ['name' => 'Doctor',         'accent' => ['#06b6d4', '#10b981']],
-        'realestate'   => ['name' => 'Real Estate',    'accent' => ['#0ea5e9', '#0369a1']],
-        'wedding'      => ['name' => 'Wedding',        'accent' => ['#f472b6', '#c084fc']],
-        'event'        => ['name' => 'Event',          'accent' => ['#8b5cf6', '#ec4899']],
-        'default'      => ['name' => 'Classic',        'accent' => ['#0071e3', '#7c3aed']],
+        // 12 Flagship Distinct Architectural Templates
+        'executive'    => ['name' => 'Executive',    'accent' => ['#1e40af', '#3b82f6'], 'archetype' => 'executive',  'surface' => 'dark',  'desc' => 'Authoritative split spine & structured executive directory'],
+        'minimal'      => ['name' => 'Minimal',      'accent' => ['#0f172a', '#475569'], 'archetype' => 'minimal',    'surface' => 'light', 'desc' => 'Clean Swiss typography & generous balanced spacing'],
+        'luxury'       => ['name' => 'Luxury',       'accent' => ['#d4af37', '#f3e5ab'], 'archetype' => 'luxury',     'surface' => 'dark',  'desc' => 'Obsidian & champagne gold filigree crest'],
+        'glass'        => ['name' => 'Glass',        'accent' => ['#2563eb', '#7c3aed'], 'archetype' => 'glass',      'surface' => 'dark',  'desc' => 'Translucent frosted layers over ambient light'],
+        'creator'      => ['name' => 'Creator',      'accent' => ['#f59e0b', '#ef4444'], 'archetype' => 'creator',    'surface' => 'dark',  'desc' => 'Social-first hero stage & spotlight links'],
+        'developer'    => ['name' => 'Developer',    'accent' => ['#6366f1', '#22d3ee'], 'archetype' => 'developer',  'surface' => 'dark',  'desc' => 'Terminal chrome, monospace metadata & syntax chips'],
+        'corporate'    => ['name' => 'Corporate',    'accent' => ['#0071e3', '#0284c7'], 'archetype' => 'corporate',  'surface' => 'light', 'desc' => 'Enterprise credential band & clean directory'],
+        'classic'      => ['name' => 'Classic',      'accent' => ['#1e293b', '#334155'], 'archetype' => 'classic',    'surface' => 'light', 'desc' => 'Traditional engraved stationery calling card'],
+        'bento'        => ['name' => 'Bento',        'accent' => ['#4f46e5', '#9333ea'], 'archetype' => 'bento',      'surface' => 'dark',  'desc' => 'Modular grid-based information tiles'],
+        'gradient'     => ['name' => 'Gradient',     'accent' => ['#ec4899', '#6366f1'], 'archetype' => 'gradient',   'surface' => 'dark',  'desc' => 'Contemporary multi-stop mesh vibrancy'],
+        'monochrome'   => ['name' => 'Monochrome',   'accent' => ['#18181b', '#71717a'], 'archetype' => 'monochrome', 'surface' => 'dark',  'desc' => 'Stark architectural black-and-white contrast'],
+        'editorial'    => ['name' => 'Editorial',    'accent' => ['#be123c', '#fb7185'], 'archetype' => 'editorial',  'surface' => 'light', 'desc' => 'Magazine masthead serif & fine hairline rules'],
+
+        // Legacy Template Keys (100% Backward-Compatible)
+        'business'     => ['name' => 'Business',        'accent' => ['#0071e3', '#1e3a8a'], 'archetype' => 'corporate',  'surface' => 'dark',  'legacy' => true],
+        'freelancer'   => ['name' => 'Freelancer',      'accent' => ['#10b981', '#06b6d4'], 'archetype' => 'minimal',    'surface' => 'dark',  'legacy' => true],
+        'student'      => ['name' => 'Student',         'accent' => ['#06b6d4', '#3b82f6'], 'archetype' => 'glass',      'surface' => 'dark',  'legacy' => true],
+        'music'        => ['name' => 'Music Artist',    'accent' => ['#ec4899', '#8b5cf6'], 'archetype' => 'creator',    'surface' => 'dark',  'legacy' => true],
+        'photographer' => ['name' => 'Photographer',    'accent' => ['#0f172a', '#475569'], 'archetype' => 'editorial',  'surface' => 'dark',  'legacy' => true],
+        'gym'          => ['name' => 'Gym Trainer',     'accent' => ['#ef4444', '#f59e0b'], 'archetype' => 'creator',    'surface' => 'dark',  'legacy' => true],
+        'startup'      => ['name' => 'Startup Founder', 'accent' => ['#7c3aed', '#2997ff'], 'archetype' => 'bento',      'surface' => 'dark',  'legacy' => true],
+        'doctor'       => ['name' => 'Doctor',          'accent' => ['#06b6d4', '#10b981'], 'archetype' => 'executive',  'surface' => 'light', 'legacy' => true],
+        'realestate'   => ['name' => 'Real Estate',     'accent' => ['#0ea5e9', '#0369a1'], 'archetype' => 'executive',  'surface' => 'dark',  'legacy' => true],
+        'wedding'      => ['name' => 'Wedding',         'accent' => ['#f472b6', '#c084fc'], 'archetype' => 'luxury',     'surface' => 'dark',  'legacy' => true],
+        'event'        => ['name' => 'Event',           'accent' => ['#8b5cf6', '#ec4899'], 'archetype' => 'gradient',   'surface' => 'dark',  'legacy' => true],
+        'default'      => ['name' => 'Glass Classic',   'accent' => ['#0071e3', '#7c3aed'], 'archetype' => 'glass',      'surface' => 'dark',  'legacy' => true],
     ];
 }
 
@@ -725,6 +742,22 @@ function cardly_enrich_profile(array $card, string $slug = ''): array
         'address'  => '',
     ], $card['contact']);
 
+    if (!isset($card['socials']) || !is_array($card['socials'])) {
+        $card['socials'] = [];
+    }
+    $card['socials'] = array_merge([
+        'linkedin'  => '',
+        'instagram' => '',
+        'x'         => '',
+        'github'    => '',
+        'youtube'   => '',
+        'tiktok'    => '',
+        'facebook'  => '',
+        'spotify'   => '',
+    ], $card['socials']);
+
+    $card['hideBranding'] = !empty($card['hideBranding']);
+
     // Compute real account verification status (email_verified === 1) if owned.
     $verified = !empty($card['verified']);
     if (!$verified && !empty($card['userId'])) {
@@ -792,7 +825,8 @@ function cardly_blank(string $template = 'default'): array
         'name' => '', 'designation' => '', 'company' => '', 'tagline' => '', 'about' => '',
         'photo' => '', 'cover' => '', 'logo' => '', 'portfolio' => '',
         'contact' => ['phone' => '', 'phone2' => '', 'email' => '', 'whatsapp' => '', 'website' => '', 'address' => ''],
-        'socials' => ['instagram' => '', 'linkedin' => '', 'x' => '', 'facebook' => '', 'github' => '', 'youtube' => '', 'spotify' => ''],
+        'socials' => ['linkedin' => '', 'instagram' => '', 'x' => '', 'github' => '', 'youtube' => '', 'tiktok' => '', 'facebook' => '', 'spotify' => ''],
+        'hideBranding' => false,
         'skills' => [],
         'links' => [],
         'gallery' => [],
@@ -857,19 +891,24 @@ function cardly_cta(array $card): ?array
 
     [$label, $url, $sub, $icon] = match ($card['template'] ?? 'default') {
         'music'        => ['Listen Now',       $first($s['spotify'] ?? '', $s['youtube'] ?? '', $web), 'Play my latest tracks', 'music'],
-        'creator'      => ['Watch My Videos',  $first($s['youtube'] ?? '', $s['instagram'] ?? '', $web), 'See my latest content', 'play'],
-        'developer'    => ['View My Work',      $first($web, $s['github'] ?? ''), 'Tap to explore my projects', 'laptop'],
-        'business'     => ['Get in Touch',      $first($tel, $wa, $mail, $web), 'Let’s work together', 'phone'],
-        'photographer' => ['Explore My Work',   $first($web, $s['instagram'] ?? ''), 'Browse my portfolio', 'camera'],
-        'freelancer'   => ['Work With Me',      $first($web, $s['linkedin'] ?? '', $mail), 'View my services', 'briefcase'],
-        'doctor'       => ['Book Appointment',  $first($tel, $web, $wa), 'Schedule a consultation', 'calendar'],
-        'realestate'   => ['View Listings',     $first($web, $tel), 'Browse available properties', 'home'],
-        'startup'      => ['Check Us Out',      $first($web, $s['linkedin'] ?? ''), 'Discover what we build', 'rocket'],
-        'gym'          => ['Train With Me',     $first($wa, $tel, $s['instagram'] ?? ''), 'Start your fitness journey', 'flame'],
-        'student'      => ['Connect With Me',   $first($s['linkedin'] ?? '', $web, $mail), 'Let’s network', 'grad'],
-        'wedding'      => ['View Invitation',   $first($web), 'All the details inside', 'heart'],
-        'event'        => ['Join the Event',    $first($web), 'RSVP and details', 'ticket'],
-        default        => ['Connect With Me',   $first($web, $s['instagram'] ?? '', $s['linkedin'] ?? '', $mail), 'Tap to learn more', 'link'],
+        'creator'      => ['Watch My Content', $first($s['youtube'] ?? '', $s['tiktok'] ?? '', $s['instagram'] ?? '', $web), 'See my latest work', 'play'],
+        'developer'    => ['View My Work',     $first($web, $s['github'] ?? ''), 'Explore my repositories & projects', 'laptop'],
+        'executive', 'corporate', 'business'
+                       => ['Get in Touch',     $first($tel, $wa, $mail, $web), 'Connect directly', 'phone'],
+        'editorial', 'photographer'
+                       => ['Explore Portfolio',$first($card['portfolio'] ?? '', $web, $s['instagram'] ?? ''), 'Browse selected work', 'camera'],
+        'minimal', 'monochrome', 'classic', 'freelancer'
+                       => ['Work With Me',     $first($web, $s['linkedin'] ?? '', $mail), 'View capabilities & inquiries', 'briefcase'],
+        'luxury', 'wedding'
+                       => ['Private Inquiry',  $first($web, $mail, $tel), 'Direct correspondence', 'link'],
+        'bento', 'gradient', 'glass', 'startup'
+                       => ['Explore Profile',  $first($web, $s['linkedin'] ?? '', $mail), 'Discover what we build', 'rocket'],
+        'doctor'       => ['Book Appointment', $first($tel, $web, $wa), 'Schedule a consultation', 'calendar'],
+        'realestate'   => ['View Listings',    $first($web, $tel), 'Browse available properties', 'home'],
+        'gym'          => ['Train With Me',    $first($wa, $tel, $s['instagram'] ?? ''), 'Start your fitness journey', 'flame'],
+        'student'      => ['Connect With Me',  $first($s['linkedin'] ?? '', $web, $mail), 'Let’s network', 'grad'],
+        'event'        => ['Join the Event',   $first($web), 'RSVP and details', 'ticket'],
+        default        => ['Connect With Me',  $first($web, $s['linkedin'] ?? '', $s['instagram'] ?? '', $mail), 'Tap to learn more', 'link'],
     };
     return $url ? ['label' => $label, 'url' => $url, 'sub' => $sub, 'icon' => $icon] : null;
 }
@@ -903,6 +942,7 @@ function cardly_social_svg(string $net): string
         'facebook'  => '<path d="M14 8h2V5h-2a3 3 0 0 0-3 3v2H9v3h2v6h3v-6h2l1-3h-3V8a1 1 0 0 1 1-1z"/>',
         'github'    => '<path d="M9 19c-4 1.5-4-2.5-6-3m12 5v-3.5a3 3 0 0 0-.9-2.5c3-.3 6-1.5 6-6.5a5 5 0 0 0-1.4-3.5 4.6 4.6 0 0 0-.1-3.5s-1.1-.3-3.6 1.3a12.3 12.3 0 0 0-6 0C6 2.7 4.9 3 4.9 3a4.6 4.6 0 0 0-.1 3.5A5 5 0 0 0 3.4 10c0 5 3 6.2 6 6.5a3 3 0 0 0-.9 2.3V22"/>',
         'youtube'   => '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/>',
+        'tiktok'    => '<path d="M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5"/>',
         'spotify'   => '<circle cx="12" cy="12" r="10"/><path d="M7.5 14.5c3-1 6-.8 8.5.7M7 11.3c3.5-1.1 7-.8 9.8 1M7.6 8.2c3.8-1 7.6-.6 10 1"/>',
     ];
     $inner = $p[$net] ?? '<circle cx="12" cy="12" r="9"/>';
@@ -990,7 +1030,7 @@ function cardly_vcf(array $card): string
 
     // Social profiles (iOS/macOS recognise X-SOCIALPROFILE).
     $socialType = ['x' => 'twitter', 'instagram' => 'instagram', 'linkedin' => 'linkedin',
-        'facebook' => 'facebook', 'github' => 'github', 'youtube' => 'youtube', 'spotify' => 'spotify'];
+        'facebook' => 'facebook', 'github' => 'github', 'youtube' => 'youtube', 'tiktok' => 'tiktok', 'spotify' => 'spotify'];
     foreach (($shows('socials') ? ($card['socials'] ?? []) : []) as $net => $val) {
         if (!$val) continue;
         $L[] = 'X-SOCIALPROFILE;TYPE=' . ($socialType[$net] ?? $net) . ':' . $val;

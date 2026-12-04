@@ -33,8 +33,9 @@ $isPrivate = !cardly_is_shared($rawCard);
 if (!$isPrivate && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET') {
     cardly_track_event($slug, 'impression');
     cardly_track_event($slug, 'dim_view', $initialDim);
-    if (($_GET['src'] ?? '') === 'qr') {
-        cardly_track_event($slug, 'qr_scan');
+    $srcTag = (string) ($_GET['src'] ?? '');
+    if ($srcTag === 'qr' || $srcTag === 'nfc') {
+        cardly_track_event($slug, 'qr_scan', $srcTag);
     }
 }
 
@@ -55,7 +56,7 @@ $parts = preg_split('/\s+/', trim($name)) ?: [$name];
 $lastWord = count($parts) > 1 ? array_pop($parts) : '';
 $firstPart = implode(' ', $parts);
 
-$socialDefs = ['instagram', 'spotify', 'youtube', 'linkedin', 'x', 'facebook', 'github'];
+$socialDefs = ['linkedin', 'instagram', 'x', 'github', 'youtube', 'tiktok', 'facebook', 'spotify'];
 $socials = array_filter($card['socials'] ?? []);
 $cta = cardly_cta($card);
 
@@ -224,11 +225,23 @@ require __DIR__ . '/includes/header.php';
 body.cardly-page{
   --c1:<?= eattr($a1) ?>;--c2:<?= eattr($a2) ?>;
   background:
-    radial-gradient(ellipse 75% 48% at 50% 0%, color-mix(in srgb, var(--c1) 24%, transparent), transparent 70%),
-    radial-gradient(ellipse 65% 45% at 85% 95%, color-mix(in srgb, var(--c2) 18%, transparent), transparent 70%),
+    radial-gradient(ellipse 75% 48% at 50% 0%, color-mix(in srgb, var(--c1) 20%, transparent), transparent 70%),
+    radial-gradient(ellipse 65% 45% at 85% 95%, color-mix(in srgb, var(--c2) 15%, transparent), transparent 70%),
     #060913;
   min-height:100vh;
+  overflow-x:clip;
 }
+.cx__brand-foot{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;
+  text-align:center;color:rgba(255,255,255,.52);font-size:12.5px;padding:18px 0 8px;
+}
+.cx__brand-foot b{color:rgba(255,255,255,.82);font-weight:700}
+.cx__brand-cta{
+  display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);
+  color:rgba(255,255,255,.82);font-weight:600;font-size:11.5px;transition:background .15s ease;
+}
+.cx__brand-cta:hover{background:rgba(255,255,255,.14);color:#fff}
 .cx.cx--stage{
   max-width:920px;margin:0 auto;padding:0 0 110px;
   background:transparent;border:none;box-shadow:none;overflow:visible;min-height:100vh;
@@ -334,7 +347,12 @@ body.cardly-page{
         <iframe class="cx__map" loading="lazy" src="https://maps.google.com/maps?q=<?= urlencode($c['address']) ?>&output=embed" title="Location map for <?= eattr($name) ?>"></iframe>
       <?php endif; ?>
 
-      <div class="cx__foot">Made with <b>Cardly</b> · One Identity. Multiple Dimensions.</div>
+      <?php if (empty($card['hideBranding']) && empty($layout['globalStyle']['hideBranding'])): ?>
+      <div class="cx__brand-foot">
+        <span>Powered by <b>Cardly</b> · Your identity. One card. Infinite connections.</span>
+        <a class="cx__brand-cta" href="<?= eattr(cardly_link('new')) ?>">Create your own digital card →</a>
+      </div>
+      <?php endif; ?>
     </div>
   </div>
 

@@ -1,6 +1,6 @@
 /* Cardly service worker — minimal offline shell + runtime caching.
    Scope: served from the site root (cardly.briefnepal.com). */
-const CACHE = 'toolzy-cardly-v4';
+const CACHE = 'toolzy-cardly-v5';
 const PRECACHE = [
   '/',
   '/about',

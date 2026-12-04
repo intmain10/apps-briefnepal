@@ -50,12 +50,12 @@
      NEW: Claim a card link & choose initial style
      ==================================================================== */
   function renderClaim() {
-    const tplChips = Object.entries(TPL).filter(([k]) => k !== 'default')
+    const tplChips = Object.entries(TPL).filter(([, t]) => !t.legacy)
       .map(([k, t]) => `<button type="button" class="cardly-chip" data-tpl="${k}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}</button>`).join('');
     root.innerHTML = `
       <div class="cardly-claim">
         <h1>Create your digital identity</h1>
-        <p class="muted">One identity across 6 card dimensions. Pick your name and style to start.</p>
+        <p class="muted">Your identity. One card. Infinite connections.</p>
         <label class="field__label mt-6" for="cName">Your full name</label>
         <input id="cName" class="input" placeholder="e.g. Shushant Singh" maxlength="80" autofocus>
         <label class="field__label mt-4" for="cUser">Your public link</label>
@@ -65,18 +65,18 @@
           <span id="cSuffix" class="cardly-claim__suffix">-••••</span>
         </div>
         <div id="cUserMsg" class="cardly-claim__msg">A short unique code keeps your link clean and unguessable.</div>
-        <label class="field__label mt-4">Choose an accent palette</label>
+        <label class="field__label mt-4">Choose a card template</label>
         <div class="cardly-chips" id="cTpls">${tplChips}</div>
         <button class="btn btn--primary btn--block mt-6" id="cCreate" type="button">Create my card →</button>
         <div id="cCreateMsg" class="mt-4"></div>
       </div>`;
 
-    let template = BOOT.preTemplate && TPL[BOOT.preTemplate] ? BOOT.preTemplate : 'default';
+    let template = BOOT.preTemplate && TPL[BOOT.preTemplate] ? BOOT.preTemplate : 'glass';
     const chips = root.querySelectorAll('[data-tpl]');
     const selectChip = k => { template = k; chips.forEach(c => c.classList.toggle('is-active', c.dataset.tpl === k)); };
     chips.forEach(c => c.addEventListener('click', () => selectChip(c.dataset.tpl)));
-    if (TPL[template] && template !== 'default') selectChip(template);
-    else selectChip('business');
+    if (TPL[template] && !TPL[template].legacy) selectChip(template);
+    else selectChip('executive');
 
     const user = root.querySelector('#cUser');
     const name = root.querySelector('#cName');
@@ -404,8 +404,8 @@
           <div class="c2-two-col">
             ${social('linkedin', 'LinkedIn')}${social('instagram', 'Instagram')}
             ${social('x', 'X (Twitter)')}${social('github', 'GitHub')}
-            ${social('youtube', 'YouTube')}${social('spotify', 'Spotify')}
-            ${social('facebook', 'Facebook')}
+            ${social('youtube', 'YouTube')}${social('tiktok', 'TikTok')}
+            ${social('facebook', 'Facebook')}${social('spotify', 'Spotify')}
           </div>
         </div>
 
@@ -571,8 +571,9 @@
        ================================================================ */
     function renderStyleTab(pane) {
       const g = layout.globalStyle;
-      const tplChips = Object.entries(TPL).map(([k, t]) =>
-        `<button type="button" class="cardly-chip ${state.template === k ? 'is-active' : ''}" data-tpl="${k}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}</button>`).join('');
+      const tplEntries = Object.entries(TPL).filter(([k, t]) => !t.legacy || state.template === k);
+      const tplChips = tplEntries.map(([k, t]) =>
+        `<button type="button" class="cardly-chip ${state.template === k ? 'is-active' : ''}" data-tpl="${k}" title="${esc(t.desc || t.name)}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}</button>`).join('');
 
       const themeCards = Object.entries(CD.THEMES).map(([k, th]) => `
         <button type="button" class="c2-theme-card ${layout.themePreset === k ? 'is-active' : ''}" data-theme-pick="${k}">
@@ -584,13 +585,14 @@
 
       pane.innerHTML = `
         <div class="cardly-grp">
-          <h3>Architectural Theme</h3>
-          <div class="c2-theme-grid">${themeCards}</div>
+          <h3>Card Template Identity</h3>
+          <p class="muted" style="font-size:12.5px;margin:-6px 0 12px">Each template provides a distinct structural layout, typography pairing, and color palette.</p>
+          <div class="cardly-chips">${tplChips}</div>
         </div>
 
         <div class="cardly-grp">
-          <h3>Color Palette Preset</h3>
-          <div class="cardly-chips">${tplChips}</div>
+          <h3>Layout Archetype Override</h3>
+          <div class="c2-theme-grid">${themeCards}</div>
         </div>
 
         <div class="cardly-grp">
@@ -647,6 +649,7 @@
             <div class="field">
               <label class="field__label">Avatar Shape</label>
               <select class="input" data-gstyle="avatarShape">
+                <option value="auto" ${g.avatarShape === 'auto' ? 'selected' : ''}>Template Default</option>
                 <option value="circle" ${g.avatarShape === 'circle' ? 'selected' : ''}>Circle</option>
                 <option value="squircle" ${g.avatarShape === 'squircle' ? 'selected' : ''}>Squircle</option>
                 <option value="rounded" ${g.avatarShape === 'rounded' ? 'selected' : ''}>Rounded Square</option>
@@ -710,6 +713,7 @@
       pane.querySelectorAll('[data-tpl]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.template = btn.getAttribute('data-tpl');
+          layout.themePreset = 'auto';
           markDirty();
           renderStyleTab(pane);
           renderLivePreview();
@@ -1053,7 +1057,7 @@
     c = c || {};
     const baseSec = { about: true, contact: true, socials: true, skills: true, links: true, portfolio: true, gallery: true, map: true, qr: true };
     const baseCon = { phone: '', phone2: '', email: '', whatsapp: '', website: '', address: '' };
-    const baseSoc = { instagram: '', linkedin: '', x: '', facebook: '', github: '', youtube: '', spotify: '' };
+    const baseSoc = { linkedin: '', instagram: '', x: '', github: '', youtube: '', tiktok: '', facebook: '', spotify: '' };
     return {
       slug: c.slug || BOOT.slug || '',
       template: c.template || 'default',
@@ -1067,6 +1071,7 @@
       logo: c.logo || '',
       portfolio: c.portfolio || '',
       verified: !!c.verified,
+      hideBranding: !!c.hideBranding,
       contact: Object.assign(baseCon, c.contact || {}),
       socials: Object.assign(baseSoc, c.socials || {}),
       skills: Array.isArray(c.skills) ? c.skills.slice() : [],

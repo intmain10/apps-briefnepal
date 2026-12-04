@@ -35,59 +35,72 @@ SQL;
 function cardly_dimensions_catalog(): array
 {
     return [
-        'classic_16_10' => [
-            'id'     => 'classic_16_10',
-            'name'   => 'Classic Business Card',
-            'short'  => 'Classic',
-            'ratio'  => '16:10',
-            'width'  => 1600,
-            'height' => 1000,
-            'dual'   => false,
-            'desc'   => 'Executive horizontal card proportioned for print & desktop embeds.',
-        ],
-        'square_1_1' => [
-            'id'     => 'square_1_1',
-            'name'   => 'Square',
-            'short'  => 'Square',
-            'ratio'  => '1:1',
-            'width'  => 1080,
-            'height' => 1080,
-            'dual'   => false,
-            'desc'   => 'Balanced Bento square for social posts, Slack/Teams & quick shares.',
-        ],
-        'portrait_4_5' => [
-            'id'     => 'portrait_4_5',
-            'name'   => 'Portrait',
-            'short'  => 'Portrait',
-            'ratio'  => '4:5',
-            'width'  => 1080,
-            'height' => 1350,
-            'dual'   => false,
-            'desc'   => 'Editorial 4:5 vertical card optimized for LinkedIn & Instagram feeds.',
-        ],
         'mobile_9_16' => [
             'id'     => 'mobile_9_16',
-            'name'   => 'Full-screen Mobile',
+            'name'   => 'Mobile Profile',
             'short'  => 'Mobile',
             'ratio'  => '9:16',
             'width'  => 1080,
             'height' => 1920,
             'dual'   => false,
-            'desc'   => 'Immersive full-screen mobile identity & Story-ready layout.',
+            'desc'   => 'Responsive vertical digital card & 9:16 Story export.',
+        ],
+        'portrait_4_5' => [
+            'id'     => 'portrait_4_5',
+            'name'   => 'Portrait Card',
+            'short'  => 'Portrait',
+            'ratio'  => '4:5',
+            'width'  => 1080,
+            'height' => 1350,
+            'dual'   => false,
+            'desc'   => 'Balanced 4:5 vertical card for LinkedIn & Instagram.',
+        ],
+        'square_1_1' => [
+            'id'     => 'square_1_1',
+            'name'   => 'Square Card',
+            'short'  => 'Square',
+            'ratio'  => '1:1',
+            'width'  => 1080,
+            'height' => 1080,
+            'dual'   => false,
+            'desc'   => 'Modular 1:1 square for social posts, Slack & quick shares.',
         ],
         'landscape_16_9' => [
             'id'     => 'landscape_16_9',
-            'name'   => 'Landscape',
+            'name'   => 'Landscape Widescreen',
             'short'  => 'Landscape',
             'ratio'  => '16:9',
             'width'  => 1920,
             'height' => 1080,
             'dual'   => false,
-            'desc'   => 'Widescreen showcase for keynote slides, video calls & banners.',
+            'desc'   => 'Balanced two-column widescreen card for slides & banners.',
+        ],
+        'print_85_55' => [
+            'id'     => 'print_85_55',
+            'name'   => 'Physical Business Card (85×55 mm)',
+            'short'  => '85×55 mm',
+            'ratio'  => '85:55',
+            'width'  => 1004,
+            'height' => 650,
+            'mmW'    => 85,
+            'mmH'    => 55,
+            'dpi'    => 300,
+            'dual'   => false,
+            'desc'   => 'ISO/European 85 × 55 mm print-ready business card at 300 DPI.',
+        ],
+        'classic_16_10' => [
+            'id'     => 'classic_16_10',
+            'name'   => 'Classic Horizontal',
+            'short'  => 'Classic',
+            'ratio'  => '16:10',
+            'width'  => 1600,
+            'height' => 1000,
+            'dual'   => false,
+            'desc'   => 'Executive 16:10 horizontal card for desktop & embeds.',
         ],
         'dual_16_10' => [
             'id'     => 'dual_16_10',
-            'name'   => 'Dual-sided 3D Card',
+            'name'   => 'Dual-Sided 3D Card',
             'short'  => 'Dual 3D',
             'ratio'  => '16:10',
             'width'  => 1600,
@@ -99,32 +112,72 @@ function cardly_dimensions_catalog(): array
 }
 
 /**
- * Architectural theme presets (independent of color template accents).
+ * Architectural theme presets & template layout archetypes.
  *
  * @return array<string,array<string,string>>
  */
 function cardly_theme_presets(): array
 {
     return [
-        'glassmorphism' => [
-            'name' => 'Glassmorphism',
-            'desc' => 'Frosted translucent layers over ambient radial light.',
+        'auto' => [
+            'name' => 'Template Native',
+            'desc' => 'Uses your selected template’s distinct layout & surface automatically.',
+        ],
+        'executive' => [
+            'name' => 'Executive',
+            'desc' => 'Authoritative vertical accent spine & structured metadata.',
         ],
         'minimal' => [
             'name' => 'Minimal',
             'desc' => 'Clean Swiss architectural paper surface with crisp hairlines.',
         ],
-        'corporate' => [
-            'name' => 'Corporate',
-            'desc' => 'Structured executive hierarchy with authoritative brand band.',
-        ],
         'luxury' => [
             'name' => 'Luxury',
-            'desc' => 'Obsidian & metallic framing with editorial serif accents.',
+            'desc' => 'Obsidian & champagne gold filigree frame with editorial serif.',
+        ],
+        'glass' => [
+            'name' => 'Glass',
+            'desc' => 'Translucent frosted glass layers over ambient light.',
+        ],
+        'glassmorphism' => [
+            'name' => 'Glassmorphism',
+            'desc' => 'Frosted translucent layers over ambient radial light.',
+        ],
+        'creator' => [
+            'name' => 'Creator',
+            'desc' => 'Social-first expressive hero stage & spotlight links.',
+        ],
+        'developer' => [
+            'name' => 'Developer',
+            'desc' => 'Terminal chrome, dot-grid engineering canvas & mono tags.',
+        ],
+        'corporate' => [
+            'name' => 'Corporate',
+            'desc' => 'Enterprise credential header band & structured directory.',
+        ],
+        'classic' => [
+            'name' => 'Classic',
+            'desc' => 'Traditional fine-stationery business card styling.',
+        ],
+        'bento' => [
+            'name' => 'Bento',
+            'desc' => 'Modular Apple-inspired Bento grid cells.',
         ],
         'modern' => [
             'name' => 'Modern Bento',
-            'desc' => 'Modular Bento tiles, bold display type, and high-contrast pills.',
+            'desc' => 'Modular Bento tiles and high-contrast pills.',
+        ],
+        'gradient' => [
+            'name' => 'Gradient',
+            'desc' => 'Contemporary multi-stop mesh gradient surface.',
+        ],
+        'monochrome' => [
+            'name' => 'Monochrome',
+            'desc' => 'Premium stark black-and-white architectural design.',
+        ],
+        'editorial' => [
+            'name' => 'Editorial',
+            'desc' => 'Magazine masthead typography & fine editorial rules.',
         ],
     ];
 }
@@ -216,6 +269,16 @@ function cardly_default_dimension_config(string $dim): array
             'offsets'   => new stdClass(),
             'show'      => $allVisible,
         ],
+        'print_85_55' => [
+            'align'     => 'split',
+            'typeScale' => 1.0,
+            'photoPos'  => 'left',
+            'logoPos'   => 'top-right',
+            'logoScale' => 1.0,
+            'blocks'    => ['identity', 'bio', 'contact', 'links', 'skills', 'socials', 'qr'],
+            'offsets'   => new stdClass(),
+            'show'      => array_merge($allVisible, ['gallery' => false]),
+        ],
         'dual_16_10' => [
             'align'       => 'split',
             'typeScale'   => 1.0,
@@ -246,9 +309,9 @@ function cardly_default_layout(array $card = []): array
     }
     return [
         'defaultDimension' => 'mobile_9_16',
-        'themePreset'      => 'glassmorphism',
+        'themePreset'      => 'auto',
         'globalStyle'      => [
-            'fontFamily'     => 'jakarta',
+            'fontFamily'     => 'auto',      // auto (template native) | jakarta | clash | satoshi | playfair | mono
             'surfaceMode'    => 'auto',      // auto | dark | light
             'bgMode'         => 'theme',     // theme | solid | gradient | image
             'bgSolid'        => '#0b1220',
@@ -259,9 +322,10 @@ function cardly_default_layout(array $card = []): array
             'accentColor'    => '',          // '' = inherit template accent 1
             'textColor'      => '',          // '' = theme auto contrast
             'borderStyle'    => 'subtle',    // none | subtle | crisp | double | glow
-            'borderRadius'   => 24,
+            'borderRadius'   => 22,
             'spacing'        => 'comfortable', // compact | comfortable | spacious
-            'avatarShape'    => 'circle',    // circle | rounded | squircle
+            'avatarShape'    => 'auto',      // auto (template native) | circle | rounded | squircle
+            'hideBranding'   => false,
         ],
         'dimensions'       => $dims,
     ];
@@ -305,19 +369,19 @@ function cardly_sanitize_layout(array $raw, array $card = []): array
 
     $theme = (string) ($raw['themePreset'] ?? $base['themePreset']);
     if (!isset($themes[$theme])) {
-        $theme = 'glassmorphism';
+        $theme = 'auto';
     }
 
     $inG = is_array($raw['globalStyle'] ?? null) ? $raw['globalStyle'] : [];
-    $font = (string) ($inG['fontFamily'] ?? 'jakarta');
-    if (!isset($fonts[$font])) {
-        $font = 'jakarta';
+    $font = (string) ($inG['fontFamily'] ?? 'auto');
+    if ($font !== 'auto' && !isset($fonts[$font])) {
+        $font = 'auto';
     }
     $surfaceMode = in_array($inG['surfaceMode'] ?? '', ['auto', 'dark', 'light'], true) ? $inG['surfaceMode'] : 'auto';
     $bgMode = in_array($inG['bgMode'] ?? '', ['theme', 'solid', 'gradient', 'image'], true) ? $inG['bgMode'] : 'theme';
     $borderStyle = in_array($inG['borderStyle'] ?? '', ['none', 'subtle', 'crisp', 'double', 'glow'], true) ? $inG['borderStyle'] : 'subtle';
     $spacing = in_array($inG['spacing'] ?? '', ['compact', 'comfortable', 'spacious'], true) ? $inG['spacing'] : 'comfortable';
-    $avatarShape = in_array($inG['avatarShape'] ?? '', ['circle', 'rounded', 'squircle'], true) ? $inG['avatarShape'] : 'circle';
+    $avatarShape = in_array($inG['avatarShape'] ?? '', ['auto', 'circle', 'rounded', 'squircle'], true) ? $inG['avatarShape'] : 'auto';
 
     $globalStyle = [
         'fontFamily'     => $font,
@@ -331,9 +395,10 @@ function cardly_sanitize_layout(array $raw, array $card = []): array
         'accentColor'    => cardly_clean_hex((string) ($inG['accentColor'] ?? ''), ''),
         'textColor'      => cardly_clean_hex((string) ($inG['textColor'] ?? ''), ''),
         'borderStyle'    => $borderStyle,
-        'borderRadius'   => max(0, min(44, (int) ($inG['borderRadius'] ?? 24))),
+        'borderRadius'   => max(0, min(44, (int) ($inG['borderRadius'] ?? 22))),
         'spacing'        => $spacing,
         'avatarShape'    => $avatarShape,
+        'hideBranding'   => !empty($inG['hideBranding']),
     ];
 
     $allowedBlocks = ['identity', 'branding', 'bio', 'cta', 'contact', 'portfolio', 'links', 'socials', 'skills', 'gallery', 'qr'];
