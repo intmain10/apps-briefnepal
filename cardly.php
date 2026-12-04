@@ -54,6 +54,16 @@ $tplImg = fn(string $key) => url('assets/images/cardly-templates/tpl-' . $key . 
 
 require __DIR__ . '/includes/header.php';
 ?>
+<script>
+// Motion enhancement: hide the animated pieces before first paint, but only
+// when motion is allowed. If the animation script never starts, show them.
+(function () {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var root = document.documentElement;
+  root.classList.add('lp-motion');
+  setTimeout(function () { if (!root.classList.contains('lp-motion-on')) root.classList.remove('lp-motion'); }, 2500);
+})();
+</script>
 <section class="cardly-hero lp-hero">
   <div class="container lp-hero__grid">
     <div class="lp-hero__copy">
@@ -76,21 +86,29 @@ require __DIR__ . '/includes/header.php';
     </div>
 
     <!-- The core moment: a card is scanned and lands in someone's contacts. -->
-    <div class="lp-stage" role="img" aria-label="A Cardly business card being scanned by a phone, which then shows the contact saved">
-      <img class="lp-stage__card" src="<?= eattr($tplImg('executive')) ?>" alt="" width="840" height="525" fetchpriority="high">
-      <div class="lp-phone" aria-hidden="true">
-        <div class="lp-phone__screen">
-          <div class="lp-phone__cam">
-            <span class="lp-phone__frame"></span>
-            <span class="lp-phone__beam"></span>
-          </div>
-          <div class="lp-phone__sheet">
-            <span class="lp-phone__av">R</span>
-            <b class="lp-phone__name">Rajan Shrestha</b>
-            <span class="lp-phone__role">Managing Director, Himal Hydro</span>
-            <span class="lp-phone__row"><i>email</i>hello@example.com</span>
-            <span class="lp-phone__row"><i>card</i>cardly.briefnepal.com/rajan</span>
-            <span class="lp-phone__saved">Saved to contacts</span>
+    <div class="lp-stage" id="lpStage" role="img" aria-label="A Cardly business card being scanned by a phone, which then shows the contact saved">
+      <span class="lp-stage__glow" aria-hidden="true"></span>
+      <div class="lp-stage__cardwrap">
+        <div class="lp-stage__card">
+          <img src="<?= eattr($tplImg('executive')) ?>" alt="" width="840" height="525" fetchpriority="high">
+          <span class="lp-stage__glare" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="lp-stage__phonewrap" aria-hidden="true">
+        <div class="lp-phone">
+          <div class="lp-phone__screen">
+            <div class="lp-phone__cam">
+              <span class="lp-phone__frame"></span>
+              <span class="lp-phone__beam"></span>
+            </div>
+            <div class="lp-phone__sheet">
+              <span class="lp-phone__av">R</span>
+              <b class="lp-phone__name">Rajan Shrestha</b>
+              <span class="lp-phone__role">Managing Director, Himal Hydro</span>
+              <span class="lp-phone__row"><i>email</i>hello@example.com</span>
+              <span class="lp-phone__row"><i>card</i>cardly.briefnepal.com/rajan</span>
+              <span class="lp-phone__saved"><svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" pathLength="1"/></svg>Saved to contacts</span>
+            </div>
           </div>
         </div>
       </div>
@@ -132,9 +150,9 @@ require __DIR__ . '/includes/header.php';
     <h2>From blank to shared in about two minutes</h2>
   </div>
   <ol class="lp-steps">
-    <li><span class="lp-steps__n">1</span><h3>Make it</h3><p>Pick a design, then add your name, role, photo, number and links.</p></li>
-    <li><span class="lp-steps__n">2</span><h3>Share it</h3><p>Send your link on WhatsApp or Viber, or let people scan your QR code.</p></li>
-    <li><span class="lp-steps__n">3</span><h3>They save it</h3><p>One tap adds you to their contacts on iPhone or Android. Nothing to install.</p></li>
+    <li><span class="lp-steps__rule" aria-hidden="true"></span><span class="lp-steps__n">1</span><h3>Make it</h3><p>Pick a design, then add your name, role, photo, number and links.</p></li>
+    <li><span class="lp-steps__rule" aria-hidden="true"></span><span class="lp-steps__n">2</span><h3>Share it</h3><p>Send your link on WhatsApp or Viber, or let people scan your QR code.</p></li>
+    <li><span class="lp-steps__rule" aria-hidden="true"></span><span class="lp-steps__n">3</span><h3>They save it</h3><p>One tap adds you to their contacts on iPhone or Android. Nothing to install.</p></li>
   </ol>
 </section>
 
@@ -198,4 +216,5 @@ require __DIR__ . '/includes/header.php';
   </div>
 </section>
 
+<script type="module" src="<?= eattr(url('assets/js/cardly-landing.js?v=' . OMNITOOLS_VERSION)) ?>"></script>
 <?php require __DIR__ . '/includes/footer.php'; ?>
