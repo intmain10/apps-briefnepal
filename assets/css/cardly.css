@@ -715,7 +715,9 @@ body.is-cardly .navbar__link,
 body.is-cardly .navbar .btn--sm { min-height: 40px; display: inline-flex; align-items: center; }
 
 /* Entrance: panels settle in once, softly. */
-@keyframes cardly-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* Transform only: content stays visible on every frame, even if the animation
+   never runs (background tab, slow phone, paused). */
+@keyframes cardly-rise { from { transform: translateY(10px); } to { transform: none; } }
 body.is-cardly .cardly-hero > .container > *,
 body.is-cardly .cardly-auth__card,
 body.is-cardly .cardly-claim,
