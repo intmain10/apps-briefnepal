@@ -11,6 +11,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../includes/cardly_auth.php';
 require_once __DIR__ . '/../includes/analytics.php';
+require_once __DIR__ . '/../includes/cardly_billing.php';
 
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 
@@ -68,9 +69,15 @@ if ($action === 'create') {
     if (cardly_accounts_enabled() && !$owner) {
         json_error('Please sign in to create a card.', 401);
     }
+    if ($owner && !cardly_can_create_card(cardly_user_entitlements($owner), count(cardly_cards_for_user((int) $owner['id'])))) {
+        json_response(['ok' => false, 'error' => 'Free includes 1 card. Pro gives you up to 5.', 'upgrade' => 'card_limit'], 402);
+    }
     $tpl = (string)($_POST['template'] ?? 'default');
     if (!isset(cardly_templates()[$tpl])) {
         $tpl = 'default';
+    }
+    if ($owner && $tpl !== 'default') {
+        $tpl = cardly_allowed_new_template(cardly_user_entitlements($owner), $tpl);
     }
     // Link keeps the chosen name visible + a short random suffix so it's
     // unique and unguessable, e.g. /shushant-a4f9. Falls back to the display
@@ -238,10 +245,23 @@ if ($action === 'save') {
         json_error('Invalid card data.');
     }
 
-    $card = cardly_sanitize_incoming_profile($slug, $card, $incoming);
+    if (!cardly_owner_can_edit($card, $slug)) {
+        json_response(['ok' => false, 'error' => 'This card is read-only on the Free plan.', 'upgrade' => 'card_limit'], 402);
+    }
+    $planEnt = cardly_owner_entitlements($card);
+    $before = $card;
+    $gated = cardly_apply_card_gates($planEnt, $before, cardly_sanitize_incoming_profile($slug, $card, $incoming));
+    $card = $gated['card'];
 
     // A real save publishes the card — from now on it holds its username.
     $card['published'] = true;
+    // Remember the first publish once (used for activation numbers). Never taken from the client.
+    // Cards already published before this existed keep no date, so they aren't counted as new.
+    if ((string) ($before['firstPublishedAt'] ?? '') !== '') {
+        $card['firstPublishedAt'] = (string) $before['firstPublishedAt'];
+    } elseif (empty($before['published'])) {
+        $card['firstPublishedAt'] = gmdate('c');
+    }
 
     if (!cardly_save($slug, $card)) {
         json_error('Could not save. Please try again.', 500);
@@ -252,7 +272,7 @@ if ($action === 'save') {
     if (!empty($_POST['layout'])) {
         $inLayout = json_decode((string) $_POST['layout'], true);
         if (is_array($inLayout)) {
-            $savedLayout = cardly_save_layout($slug, $inLayout, $card, true);
+            $savedLayout = cardly_save_layout($slug, cardly_gate_layout($planEnt, $before, $inLayout), $card, true);
         }
     } else {
         cardly_clear_draft($slug);
@@ -274,6 +294,7 @@ if ($action === 'save') {
     }
     json_response([
         'ok'      => true,
+        'blocked' => $gated['blocked'],
         'viewUrl' => cardly_link($slug),
         'shared'  => cardly_is_shared($card),
         'card'    => cardly_public($card, $slug),
@@ -291,7 +312,10 @@ if ($action === 'save_layout') {
     if (!is_array($inLayout)) {
         json_error('Invalid layout configuration.');
     }
-    $saved = cardly_save_layout($slug, $inLayout, $card, false);
+    if (!cardly_owner_can_edit($card, $slug)) {
+        json_response(['ok' => false, 'error' => 'This card is read-only on the Free plan.', 'upgrade' => 'card_limit'], 402);
+    }
+    $saved = cardly_save_layout($slug, cardly_gate_layout(cardly_owner_entitlements($card), $card, $inLayout), $card, false);
     json_response(['ok' => true, 'layout' => $saved]);
 }
 

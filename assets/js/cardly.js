@@ -22,6 +22,16 @@
   const TPL = BOOT.templates || {};
   const CD = window.CardlyDimensions;
 
+  /* ---------------------------------------------------------- Pro locks */
+  // No entitlements in the boot data (older server) → everything unlocked.
+  const ENT = BOOT.entitlements || null;
+  const Upsell = window.CardlyUpsell || null;
+  if (Upsell) Upsell.configure({ base: BASE, cardlyBase: CB });
+  const tplLocked = k => !!(ENT && Array.isArray(ENT.templates) && !ENT.templates.includes(k));
+  const brandingLocked = () => !!(ENT && !ENT.hideBranding);
+  const lockHtml = () => (Upsell ? ' ' + Upsell.lockBadge() : '');
+  const upsell = f => { if (Upsell) Upsell.open(f); else U.toast('This is part of Cardly Pro.'); };
+
   /* ---------------------------------------------------------- API helpers */
   async function post(params) {
     const body = new URLSearchParams();
@@ -51,7 +61,7 @@
      ==================================================================== */
   function renderClaim() {
     const tplChips = Object.entries(TPL).filter(([, t]) => !t.legacy)
-      .map(([k, t]) => `<button type="button" class="cardly-chip" data-tpl="${k}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}</button>`).join('');
+      .map(([k, t]) => `<button type="button" class="cardly-chip${tplLocked(k) ? ' is-locked' : ''}" data-tpl="${k}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}${tplLocked(k) ? lockHtml() : ''}</button>`).join('');
     root.innerHTML = `
       <div class="cardly-claim">
         <h1>Create your digital identity</h1>
@@ -71,10 +81,10 @@
         <div id="cCreateMsg" class="mt-4"></div>
       </div>`;
 
-    let template = BOOT.preTemplate && TPL[BOOT.preTemplate] ? BOOT.preTemplate : 'glass';
+    let template = BOOT.preTemplate && TPL[BOOT.preTemplate] && !tplLocked(BOOT.preTemplate) ? BOOT.preTemplate : 'glass';
     const chips = root.querySelectorAll('[data-tpl]');
     const selectChip = k => { template = k; chips.forEach(c => c.classList.toggle('is-active', c.dataset.tpl === k)); };
-    chips.forEach(c => c.addEventListener('click', () => selectChip(c.dataset.tpl)));
+    chips.forEach(c => c.addEventListener('click', () => (tplLocked(c.dataset.tpl) ? upsell('template') : selectChip(c.dataset.tpl))));
     if (TPL[template] && !TPL[template].legacy) selectChip(template);
     else selectChip('executive');
 
@@ -95,7 +105,11 @@
       const msg = root.querySelector('#cCreateMsg');
       msg.innerHTML = '<div class="row"><div class="spinner"></div><span>Creating your card…</span></div>';
       const r = await post({ action: 'create', username, name: nameV, template });
-      if (!r.ok) { msg.innerHTML = errHtml(r.error || 'Could not create card.'); return; }
+      if (!r.ok) {
+        msg.innerHTML = errHtml(r.error || 'Could not create card.');
+        if (r.upgrade) upsell(r.upgrade);
+        return;
+      }
       window.location.href = r.editUrl;
     });
   }
@@ -578,7 +592,7 @@
       const g = layout.globalStyle;
       const tplEntries = Object.entries(TPL).filter(([k, t]) => !t.legacy || state.template === k);
       const tplChips = tplEntries.map(([k, t]) =>
-        `<button type="button" class="cardly-chip ${state.template === k ? 'is-active' : ''}" data-tpl="${k}" title="${esc(t.desc || t.name)}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}</button>`).join('');
+        `<button type="button" class="cardly-chip ${state.template === k ? 'is-active' : ''}${tplLocked(k) && state.template !== k ? ' is-locked' : ''}" data-tpl="${k}" title="${esc(t.desc || t.name)}" style="--c1:${t.accent[0]};--c2:${t.accent[1]}"><span class="cardly-chip__dot"></span>${esc(t.name)}${tplLocked(k) && state.template !== k ? lockHtml() : ''}</button>`).join('');
 
       const themeCards = Object.entries(CD.THEMES).map(([k, th]) => `
         <button type="button" class="c2-theme-card ${layout.themePreset === k ? 'is-active' : ''}" data-theme-pick="${k}">
@@ -704,6 +718,11 @@
             <label class="field__label">Corner Radius (${g.borderRadius}px)</label>
             <input type="range" min="0" max="40" step="2" data-gstyle="borderRadius" value="${Number(g.borderRadius ?? 24)}">
           </div>
+
+          <label class="c2-toggle mt-4" style="display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer">
+            <input type="checkbox" id="cHideBranding" ${g.hideBranding && !brandingLocked() ? 'checked' : ''}>
+            <span>Hide “Powered by Cardly”${brandingLocked() ? lockHtml() : ''}</span>
+          </label>
         </div>`;
 
       pane.querySelectorAll('[data-theme-pick]').forEach(btn => {
@@ -715,9 +734,18 @@
         });
       });
 
+      pane.querySelector('#cHideBranding')?.addEventListener('change', (e) => {
+        if (brandingLocked()) { e.target.checked = false; upsell('branding'); return; }
+        layout.globalStyle.hideBranding = e.target.checked;
+        markDirty();
+        renderLivePreview();
+      });
+
       pane.querySelectorAll('[data-tpl]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.template = btn.getAttribute('data-tpl');
+          const k = btn.getAttribute('data-tpl');
+          if (k !== state.template && tplLocked(k)) { upsell('template'); return; }
+          state.template = k;
           layout.themePreset = 'auto';
           markDirty();
           renderStyleTab(pane);
@@ -1021,6 +1049,8 @@
         window.CardlyExport.openModal(state, layout, {
           dimension: activeDim,
           cardUrl: viewUrl,
+          entitlements: ENT,
+          onLocked: upsell,
           onTrack(type, sub) {
             fetch(`${BASE}/api/track.php?p=/${encodeURIComponent(BOOT.slug)}&cs=${encodeURIComponent(BOOT.slug)}&ct=${encodeURIComponent(type)}&csub=${encodeURIComponent(sub)}`, { method: 'POST', keepalive: true }).catch(() => {});
           },
@@ -1040,8 +1070,10 @@
       });
       if (!r.ok) {
         msg.innerHTML = errHtml(r.error || 'Save failed.');
+        if (r.upgrade) upsell(r.upgrade);
         return;
       }
+      if (r.blocked) upsell(r.blocked);
       try { localStorage.removeItem(localDraftKey); } catch (e) {}
       if (draftStatusEl) draftStatusEl.textContent = 'Published ✓';
       if (draftBanner) draftBanner.hidden = true;
@@ -1050,6 +1082,16 @@
         : okHtml('Saved privately. Turn on “Share my card publicly” in Profile → Privacy when ready.');
       U.toast('Card published');
     });
+
+    if (BOOT.editable === false) {
+      const note = document.createElement('div');
+      note.className = 'alert alert--warn';
+      note.setAttribute('role', 'status');
+      note.style.cssText = 'margin:0 0 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+      note.innerHTML = '<span>This card is read-only on the Free plan. Free includes 1 card. Pro gives you up to 5.</span> <button type="button" class="btn btn--sm btn--primary" id="cReadOnlyPro">See Pro</button>';
+      root.prepend(note);
+      note.querySelector('#cReadOnlyPro').addEventListener('click', () => upsell('card_limit'));
+    }
 
     // Initial mount
     renderDimStrip();

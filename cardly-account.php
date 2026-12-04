@@ -9,13 +9,14 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/cardly_google.php';
 require_once __DIR__ . '/includes/cardly_contacts.php';
+require_once __DIR__ . '/includes/cardly_billing.php';
 
 $do = preg_replace('/[^a-z]/', '', (string) ($_GET['do'] ?? 'login'));
 $isPost = ($_SERVER['REQUEST_METHOD'] === 'POST');
 
 /* Only allow redirecting back to a local Cardly path (no open redirects). */
 $rawNext = (string) ($_GET['next'] ?? $_POST['next'] ?? '');
-$next = (preg_match('~^/(?:cardly(?:/[a-z0-9/_-]*)?|contacts|dashboard|new)(?:\?[a-z0-9_=&-]+)?$~', $rawNext) && strpos($rawNext, '//') === false)
+$next = (preg_match('~^/(?:cardly(?:/[a-z0-9/_-]*)?|contacts|dashboard|new|upgrade)(?:\?[a-z0-9_=&-]+)?$~', $rawNext) && strpos($rawNext, '//') === false)
     ? $rawNext : '';
 
 function cardly_flash(string $msg): void
@@ -145,6 +146,9 @@ $page = [
     'is_cardly' => true,
     'canonical' => cardly_link($do),
 ];
+if ($do === 'dashboard') {
+    $page['extra_js'] = ['cardly-upsell.js'];
+}
 require __DIR__ . '/includes/header.php';
 ?>
 <div class="cardly-auth">
@@ -227,7 +231,17 @@ require __DIR__ . '/includes/header.php';
 <?php elseif ($do === 'dashboard'):
     $cards = cardly_cards_for_user((int) $user['id']);
     $verified = (int) $user['email_verified'] === 1;
-    $pendingEx = cardly_pending_exchange_count((int) $user['id']); ?>
+    $pendingEx = cardly_pending_exchange_count((int) $user['id']);
+    $ent = cardly_user_entitlements($user);
+    $payPending = cardly_pending_request((int) $user['id']);
+    $ownedMeta = cardly_owned_cards_meta((int) $user['id']);
+    $metaBySlug = array_column($ownedMeta, null, 'slug');
+    $atLimit = !cardly_can_create_card($ent, count($cards));
+    $isPro = $ent['plan'] === 'pro';
+    $daysLeft = (int) ($ent['daysLeft'] ?? 0);
+    $newCardBtn = $atLimit
+        ? '<a class="btn btn--primary" href="' . eattr(cardly_link('upgrade') . '?f=card_limit') . '" data-upsell="card_limit">+ New card</a>'
+        : '<a class="btn btn--primary" href="' . eattr(cardly_link('new')) . '">+ New card</a>'; ?>
   <div class="cardly-dash">
     <div class="cardly-dash__head">
       <div>
@@ -244,10 +258,31 @@ require __DIR__ . '/includes/header.php';
       </div>
       <div class="cardly-dash__actions">
         <a class="btn btn--ghost" href="<?= eattr(cardly_link('contacts')) ?>">My Contacts</a>
-        <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>">+ New card</a>
+        <?= $newCardBtn ?>
         <a class="btn btn--ghost" href="<?= eattr(cardly_link('logout')) ?>">Sign out</a>
       </div>
     </div>
+
+    <div class="cardly-plan" style="display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;margin:0 0 16px;padding:14px 18px;border-radius:14px;border:1px solid rgba(148,163,184,.35)">
+      <div>
+        <?php if ($isPro): ?>
+          <strong>Pro</strong> until <?= e(gmdate('j M Y', (int) strtotime((string) $ent['expiresAt'] . ' UTC'))) ?> · up to <?= (int) $ent['maxCards'] ?> cards
+        <?php else: ?>
+          <strong>Free plan</strong> · 1 card
+        <?php endif; ?>
+        <?php if ($payPending): ?><span class="cardly-badge cardly-badge--warn">Payment pending confirmation</span><?php endif; ?>
+      </div>
+      <?php if (!$isPro && !$payPending): ?>
+        <a class="btn btn--primary btn--sm" href="<?= eattr(cardly_link('upgrade')) ?>">Go Pro</a>
+      <?php endif; ?>
+    </div>
+
+    <?php if ($isPro && $daysLeft <= 7 && !$payPending): ?>
+    <div class="cardly-alert cardly-alert--info" role="status">
+      Pro ends in <?= $daysLeft ?> day<?= $daysLeft === 1 ? '' : 's' ?>. Your cards stay live; Pro features stop.
+      <a href="<?= eattr(cardly_link('upgrade')) ?>">Renew</a>
+    </div>
+    <?php endif; ?>
 
     <?php if (!$verified): ?>
     <div class="cardly-alert cardly-alert--info">
@@ -277,12 +312,24 @@ require __DIR__ . '/includes/header.php';
             <div class="cardly-dash__card-actions">
               <a class="btn btn--ghost btn--sm" href="<?= eattr(cardly_link($c['slug'])) ?>" target="_blank" rel="noopener">View</a>
               <a class="btn btn--primary btn--sm" href="<?= eattr(cardly_link($c['slug'] . '/edit')) ?>">Edit</a>
+              <?php if (isset($metaBySlug[$c['slug']]) && !cardly_card_editable($ent, $metaBySlug[$c['slug']], $ownedMeta)): ?>
+                <span class="cardly-badge cardly-badge--warn">Read-only on Free</span>
+              <?php endif; ?>
             </div>
           </div>
         <?php endforeach; ?>
       </div>
     <?php endif; ?>
   </div>
+  <script>
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('[data-upsell]');
+    if (!a || !window.CardlyUpsell) return;
+    e.preventDefault();
+    window.CardlyUpsell.configure({ base: <?= json_encode(SITE_URL) ?>, cardlyBase: <?= json_encode(rtrim(cardly_link(), '/')) ?> });
+    window.CardlyUpsell.open(a.getAttribute('data-upsell'));
+  });
+  </script>
 <?php endif; ?>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

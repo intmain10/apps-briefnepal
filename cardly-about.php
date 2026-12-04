@@ -41,7 +41,10 @@ $page = [
                 'operatingSystem' => 'Any',
                 'url'             => cardly_link(),
                 'description'     => 'Free digital business card builder, one shareable link with contact, socials, portfolio and QR code.',
-                'offers'          => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
+                'offers'          => [
+            ['@type' => 'Offer', 'name' => 'Free', 'price' => '0', 'priceCurrency' => 'NPR'],
+            ['@type' => 'Offer', 'name' => 'Pro (1 month)', 'price' => '299', 'priceCurrency' => 'NPR'],
+        ],
                 'creator'         => [
                     '@type' => 'Person',
                     'name'  => 'Shushant Singh',
@@ -62,7 +65,7 @@ $page = [
                 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $qa[1]],
             ], [
                 ['What is Cardly?', 'Cardly is a free digital business card. You build one page with your name, contact details, social links, portfolio and a scannable QR code, and share it with a single link.'],
-                ['Is Cardly free?', 'Yes, Cardly is completely free. There are no watermarks and no limits.'],
+                ['Is Cardly free?', 'Yes. The Free plan is free forever: 1 card, 6 templates, PNG download and a QR code. Pro costs Rs 299 a month or Rs 2,499 a year and adds up to 5 cards, all 12 templates, print PDF and SVG, and hiding Cardly branding.'],
                 ['Do I need an app?', 'No. Your Cardly card opens in any web browser, and the people you share it with need no app either.'],
                 ['Who made Cardly?', 'Cardly was built by Shushant Singh, a product architect and founder of Toolzy and BriefNepal.'],
             ]),
@@ -95,7 +98,7 @@ require __DIR__ . '/includes/header.php';
       <li><strong>Dynamic QR code</strong>: show your card in person; instant scan.</li>
       <li><strong>Beautiful templates</strong>: pick a theme, make it yours.</li>
       <li><strong>Share as an Instagram Story</strong>: export a premium story image of your card.</li>
-      <li><strong>Free &amp; private</strong>: no watermarks, no limits, and an unguessable link.</li>
+      <li><strong>Free &amp; private</strong>: a free forever plan, no ads, and an unguessable link. Pro when you’re ready.</li>
     </ul>
 
     <h2>About the maker, Shushant Singh</h2>
@@ -135,7 +138,7 @@ require __DIR__ . '/includes/header.php';
 
     <h2>Frequently asked questions</h2>
     <h3>Is Cardly free?</h3>
-    <p>Yes, completely free, with no watermarks and no limits.</p>
+    <p>Yes. The Free plan is free forever: 1 card, 6 templates, PNG download and a QR code. Pro costs Rs 299 a month or Rs 2,499 a year and adds up to 5 cards, all 12 templates, print PDF and SVG, and hiding Cardly branding.</p>
     <h3>Do I (or the people I share with) need an app?</h3>
     <p>No. Your card opens in any web browser, no app required for you or your contacts.</p>
     <h3>Can I edit my card later?</h3>

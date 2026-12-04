@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/includes/cardly_auth.php';
+require_once __DIR__ . '/includes/cardly_billing.php';
 
 $slug = preg_replace('/[^a-z0-9-]/', '', (string)($_GET['slug'] ?? ''));
 $mode = $slug !== '' ? 'edit' : 'new';
@@ -54,6 +55,16 @@ if ($mode === 'edit') {
     $draft  = cardly_load_draft($slug);
 }
 
+// Plan limits shown in the editor. The API enforces the same rules on save.
+if ($mode === 'edit' && isset($raw)) {
+    $entitlements = cardly_card_entitlements(cardly_owner_entitlements($raw), $raw);
+    $editable     = cardly_owner_can_edit($raw, $slug);
+    [$card, $layout] = cardly_enforce_branding($entitlements, $card, $layout ?: cardly_default_layout());
+} else {
+    $entitlements = cardly_user_entitlements($user);
+    $editable     = true;
+}
+
 $boot = [
     'mode'        => $mode,
     'slug'        => $slug,
@@ -70,6 +81,9 @@ $boot = [
     'base'        => SITE_URL,
     'cardlyBase'  => rtrim(cardly_link(), '/'),
     'preTemplate' => $preTemplate,
+    'entitlements' => $entitlements,
+    'plan'        => $entitlements['plan'],
+    'editable'    => $editable,
 ];
 
 $page = [
@@ -81,6 +95,7 @@ $page = [
     'load_lib'        => true,
     'load_dimensions' => true,
     'cardly_js'       => 'cardly.js',
+    'extra_js'        => ['cardly-upsell.js'],
     'body_class'      => 'cardly-builder-page',
 ];
 

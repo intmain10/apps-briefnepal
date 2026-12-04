@@ -53,6 +53,9 @@ ErrorDocument 404 /404.php
     # Cardly Contacts Dashboard
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^contacts/?$ cardly-contacts.php [L,QSA]
+    # Cardly Pro upgrade page
+    RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
+    RewriteRule ^upgrade/?$ cardly-upgrade.php [L,QSA]
     # Card edit
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^([a-z0-9-]{1,40})/edit/?$ cardly-edit.php?slug=$1 [L,QSA]
@@ -95,7 +98,7 @@ ErrorDocument 404 /404.php
     RewriteCond %{HTTP_HOST} ^apps\.briefnepal\.com$ [NC]
     RewriteRule ^cardly/([a-z0-9-]{1,40})/edit/?$ https://cardly.briefnepal.com/$1/edit [R=301,L,QSA]
     RewriteCond %{HTTP_HOST} ^apps\.briefnepal\.com$ [NC]
-    RewriteRule ^cardly/(login|signup|logout|dashboard|contacts|discover|verify|forgot|reset|resend|google|new)/?$ https://cardly.briefnepal.com/$1 [R=301,L,QSA]
+    RewriteRule ^cardly/(login|signup|logout|dashboard|contacts|discover|verify|forgot|reset|resend|google|new|upgrade)/?$ https://cardly.briefnepal.com/$1 [R=301,L,QSA]
     RewriteCond %{HTTP_HOST} ^apps\.briefnepal\.com$ [NC]
     RewriteRule ^cardly/([a-z0-9-]{1,40})/contact/?$ https://cardly.briefnepal.com/$1/contact [R=301,L,QSA]
     RewriteCond %{HTTP_HOST} ^apps\.briefnepal\.com$ [NC]
@@ -107,6 +110,7 @@ ErrorDocument 404 /404.php
     RewriteRule ^cardly/?$ cardly.php [L,QSA]
     RewriteRule ^cardly/new/?$ cardly-edit.php [L,QSA]
     RewriteRule ^cardly/contacts/?$ cardly-contacts.php [L,QSA]
+    RewriteRule ^cardly/upgrade/?$ cardly-upgrade.php [L,QSA]
     RewriteRule ^cardly/(discover|people|directory|explore)/?$ cardly-discover.php [L,QSA]
     RewriteRule ^cardly/(login|signup|logout|dashboard|verify|forgot|reset|resend|google)/?$ cardly-account.php?do=$1 [L,QSA]
     RewriteRule ^cardly/([a-z0-9-]+)/edit/?$ cardly-edit.php?slug=$1 [L,QSA]

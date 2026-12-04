@@ -31,6 +31,7 @@ $routes = [
     '#^/new/?$#'                                                    => ['cardly-edit.php', []],
     '#^/(login|signup|logout|dashboard|verify|forgot|reset|resend|google)/?$#' => ['cardly-account.php', ['do']],
     '#^/contacts/?$#'                                               => ['cardly-contacts.php', []],
+    '#^/upgrade/?$#'                                                => ['cardly-upgrade.php', []],
     '#^/([a-z0-9-]{1,40})/edit/?$#'                                 => ['cardly-edit.php', ['slug']],
     '#^/([a-z0-9-]{1,40})/contact/?$#'                              => ['cardly-contact.php', ['slug']],
     '#^/(discover|people|directory|explore)/?$#'                    => ['cardly-discover.php', []],
