@@ -88,6 +88,106 @@ function cardly_card_entitlements(array $ent, array $card): array
     ]);
 }
 
+/* -------------------------------------------------------------------- gates */
+
+/** May this account create another card? Every owned card counts, legacy ones too. */
+function cardly_can_create_card(array $ent, int $ownedCount): bool
+{
+    return $ownedCount < (int) $ent['maxCards'];
+}
+
+/**
+ * Apply plan limits to an incoming card save.
+ * Returns ['card' => the card to store, 'blocked' => null|'template'].
+ */
+function cardly_apply_card_gates(array $ent, array $before, array $after): array
+{
+    if (cardly_card_is_legacy($before)) {
+        return ['card' => $after, 'blocked' => null];
+    }
+    $cardEnt = cardly_card_entitlements($ent, $before);
+    $blocked = null;
+    $old = (string) ($before['template'] ?? 'default');
+    $new = (string) ($after['template'] ?? $old);
+    if ($new !== $old && !in_array($new, $cardEnt['templates'], true)) {
+        $after['template'] = $old;
+        $blocked = 'template';
+    }
+    if (empty($cardEnt['hideBranding'])) {
+        $after['hideBranding'] = false;
+    }
+    return ['card' => $after, 'blocked' => $blocked];
+}
+
+/** Template for a brand-new card: a template outside the plan falls back to Glass. */
+function cardly_allowed_new_template(array $ent, string $tpl): string
+{
+    return in_array($tpl, $ent['templates'], true) ? $tpl : 'glass';
+}
+
+/** Strip Pro-only layout options the card is not entitled to. */
+function cardly_gate_layout(array $ent, array $card, array $layout): array
+{
+    if (empty(cardly_card_entitlements($ent, $card)['hideBranding']) && isset($layout['globalStyle']) && is_array($layout['globalStyle'])) {
+        $layout['globalStyle']['hideBranding'] = false;
+    }
+    return $layout;
+}
+
+/**
+ * Can this card be edited on the account's plan? On Free only the oldest
+ * non-legacy card is editable; legacy cards always are. Cards stay live either way.
+ * $owned: the user's cards (each with createdAt and slug).
+ */
+function cardly_card_editable(array $ent, array $card, array $owned): bool
+{
+    if ($ent['plan'] === 'pro' || cardly_card_is_legacy($card)) {
+        return true;
+    }
+    $fresh = array_values(array_filter($owned, static fn($c) => !cardly_card_is_legacy($c)));
+    usort($fresh, static fn($a, $b) => [strtotime((string) $a['createdAt']), (string) ($a['slug'] ?? '')]
+        <=> [strtotime((string) $b['createdAt']), (string) ($b['slug'] ?? '')]);
+    $allowed = array_slice($fresh, 0, (int) $ent['maxCards']);
+    foreach ($allowed as $c) {
+        if (($c['slug'] ?? null) === ($card['slug'] ?? null)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Entitlements of the account that owns a card (Free for guest-held cards). */
+function cardly_owner_entitlements(array $card): array
+{
+    $uid = (int) ($card['userId'] ?? 0);
+    return cardly_user_entitlements($uid > 0 ? ['id' => $uid] : null);
+}
+
+/** The user's cards as [slug, createdAt] for plan checks. */
+function cardly_owned_cards_meta(int $userId): array
+{
+    $out = [];
+    foreach (cardly_cards_for_user($userId) as $row) {
+        $c = cardly_load((string) $row['slug']);
+        $out[] = ['slug' => (string) $row['slug'], 'createdAt' => (string) ($c['createdAt'] ?? '')];
+    }
+    return $out;
+}
+
+/** May the owner edit this card on their current plan? */
+function cardly_owner_can_edit(array $card, string $slug): bool
+{
+    $uid = (int) ($card['userId'] ?? 0);
+    if ($uid <= 0) {
+        return true;
+    }
+    $ent = cardly_owner_entitlements($card);
+    if ($ent['plan'] === 'pro' || cardly_card_is_legacy($card)) {
+        return true;
+    }
+    return cardly_card_editable($ent, $card + ['slug' => $slug], cardly_owned_cards_meta($uid));
+}
+
 /* ------------------------------------------------------------------ storage */
 
 /** The billing database connection (a test may substitute an SQLite PDO). */
