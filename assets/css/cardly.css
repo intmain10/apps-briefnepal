@@ -575,11 +575,12 @@ body.is-cardly:not(.cardly-page)::before {
 [data-theme="dark"] body.is-cardly:not(.cardly-page)::before { opacity: .7; }
 
 /* Type: confident headings, calm and highly legible body. */
-body.is-cardly h1, body.is-cardly h2, body.is-cardly h3,
-body.is-cardly .section__title { font-family: var(--font-display); letter-spacing: -.025em; color: var(--text); }
-body.is-cardly h1 { font-weight: 800; line-height: 1.06; }
-body.is-cardly h2, body.is-cardly .section__title { font-weight: 800; }
-body.is-cardly h3 { font-weight: 700; letter-spacing: -.01em; }
+/* Page chrome only — never reach into a rendered card (.cd-card), which owns its
+   own type and colour tokens (otherwise the card name took the page's dark ink). */
+body.is-cardly :is(h1, h2, h3, .section__title):not(.cd-card *) { font-family: var(--font-display); letter-spacing: -.025em; color: var(--text); }
+body.is-cardly h1:not(.cd-card *) { font-weight: 800; line-height: 1.06; }
+body.is-cardly :is(h2, .section__title):not(.cd-card *) { font-weight: 800; }
+body.is-cardly h3:not(.cd-card *) { font-weight: 700; letter-spacing: -.01em; }
 body.is-cardly p, body.is-cardly li { line-height: 1.6; }
 body.is-cardly .navbar__link { font-weight: 600; }
 

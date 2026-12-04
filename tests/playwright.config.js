@@ -18,7 +18,7 @@ module.exports = defineConfig({
     reuseExistingServer: true,
     timeout: 20000,
     stdout: 'ignore',
-    stderr: 'pipe',
+    stderr: 'ignore',
     env: { CARDLY_DOMAIN: 'cardly.briefnepal.com' },
   },
 });
