@@ -1,5 +1,5 @@
 /* =========================================================================
-   Cardly Design System — High-Resolution Export & 300 DPI Print Engine (v2.1)
+   Cardly Design System — High-Resolution Export & 300 DPI Print Engine (v2.2)
    Dimensions:
      - 1:1 (1080 × 1080 px)
      - 4:5 (1080 × 1350 px)
@@ -493,7 +493,7 @@
    * Guarantees zero unexpected portrait voids, balanced two-column landscape
    * compositions, sharp vector iconography, and zero clipped text.
    */
-  async function renderCanvas(rawCard, rawLayout, dimKey, face, customOpts) {
+  async function renderCanvasClassic(rawCard, rawLayout, dimKey, face, customOpts) {
     await ensureFonts();
     const CD = window.CardlyDimensions;
     const layout = CD.normalizeLayout(rawLayout);
@@ -1041,6 +1041,318 @@
     }
 
     return canvas;
+  }
+
+  /* =========================================================================
+     Design-faithful export: the downloaded file is the card people see.
+     The card is rendered by CardlyDimensions (the same code as the live card)
+     inside a hidden, wide iframe, so phone-width media rules never apply.
+     It is then drawn into a canvas through an SVG image, with its stylesheet,
+     fonts and pictures embedded so nothing is fetched while drawing.
+     When a browser cannot draw it (for example a blocked canvas), export
+     falls back to renderCanvasClassic.
+     ========================================================================= */
+
+  // Layout width (CSS px) each size is designed at; matches .cd-frame max-width.
+  const DESIGN_WIDTH = {
+    mobile_9_16: 430, portrait_4_5: 470, square_1_1: 540, landscape_16_9: 820,
+    print_85_55: 660, classic_16_10: 720, dual_16_10: 720,
+  };
+  const FONT_FAMILIES = ['plus jakarta sans', 'satoshi', 'clash display'];
+  const EXPORT_CSS = `
+    html, body { margin: 0; padding: 0; background: transparent; }
+    .cdx-root, .cdx-root * , .cdx-root *::before, .cdx-root *::after {
+      animation: none !important; transition: none !important; caret-color: transparent;
+    }
+    .cdx-root .cd-frame { max-width: none !important; aspect-ratio: auto !important; margin: 0 !important; }
+    .cdx-root .cd-frame > .cd-card { width: 100% !important; height: 100% !important; border-radius: 0 !important; box-shadow: none !important; }
+    .cdx-root .cd-scroll-zone { overflow: hidden !important; }
+    .cdx-root .cd-dual-flip-hint, .cdx-root .cd-flip-bar, .cdx-root .cd-3d-sheen { display: none !important; }
+  `;
+
+  // Safari (and every iOS browser) misplaces box-shadows when it draws a
+  // scaled foreignObject, leaving grey blocks; those exports skip shadows.
+  const WEBKIT_CSS = '.cdx-root *, .cdx-root *::before, .cdx-root *::after { box-shadow: none !important; }';
+  function isWebKitOnly() {
+    const ua = navigator.userAgent || '';
+    return /AppleWebKit/.test(ua) && !/Chrome\/|Chromium|Edg\//.test(ua);
+  }
+
+  const dataUrlCache = new Map();
+  function toDataUrl(url) {
+    if (!url || /^data:/i.test(url)) return Promise.resolve(url || '');
+    let abs;
+    try { abs = new URL(url, document.baseURI).href; } catch (e) { return Promise.resolve(''); }
+    if (!dataUrlCache.has(abs)) {
+      dataUrlCache.set(abs, fetch(abs, { mode: 'cors', credentials: 'same-origin' })
+        .then(r => (r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))))
+        .then(blob => new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result));
+          fr.onerror = reject;
+          fr.readAsDataURL(blob);
+        }))
+        .catch(() => ''));
+    }
+    return dataUrlCache.get(abs);
+  }
+
+  // Remove @media blocks that only apply to narrow screens. An export is
+  // always drawn at its full design size, whatever device asked for it.
+  function stripNarrowMedia(css) {
+    let out = '';
+    let i = 0;
+    const re = /@media[^{]*max-width[^{]*\{/gi;
+    let m;
+    while ((m = re.exec(css))) {
+      out += css.slice(i, m.index);
+      let depth = 1, j = m.index + m[0].length;
+      while (j < css.length && depth > 0) {
+        if (css[j] === '{') depth++;
+        else if (css[j] === '}') depth--;
+        j++;
+      }
+      i = j;
+      re.lastIndex = j;
+    }
+    return out + css.slice(i);
+  }
+
+  let cardCssPromise = null;
+  function loadCardCss() {
+    if (!cardCssPromise) {
+      const link = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+        .find(l => /cardly-dimensions\.css/.test(l.href));
+      cardCssPromise = (link ? fetch(link.href).then(r => (r.ok ? r.text() : '')) : Promise.resolve(''))
+        .then(stripNarrowMedia)
+        .catch(() => '');
+    }
+    return cardCssPromise;
+  }
+
+  // @font-face rules for the card's fonts, with each font file embedded.
+  let fontCssPromise = null;
+  function loadFontCss() {
+    if (fontCssPromise) return fontCssPromise;
+    fontCssPromise = (async () => {
+      const faces = []; // { css, base }
+      const wanted = css => {
+        const fam = (css.match(/font-family\s*:\s*['"]?([^;'"]+)/i) || [])[1] || '';
+        return FONT_FAMILIES.includes(fam.trim().toLowerCase());
+      };
+      for (const sheet of Array.from(document.styleSheets)) {
+        let rules = null;
+        try { rules = sheet.cssRules; } catch (e) { rules = null; }
+        if (rules) {
+          Array.from(rules).forEach(r => {
+            if (r.type === 5 && wanted(r.cssText)) faces.push({ css: r.cssText, base: sheet.href || document.baseURI });
+          });
+        } else if (sheet.href && /fonts\.googleapis\.com/.test(sheet.href)) {
+          try {
+            const text = await (await fetch(sheet.href)).text();
+            // Google splits each font by script; Latin covers card text.
+            const re = /\/\*\s*([\w-]+)\s*\*\/\s*(@font-face\s*\{[^}]*\})/g;
+            let m;
+            while ((m = re.exec(text))) {
+              if ((m[1] === 'latin' || m[1] === 'latin-ext') && wanted(m[2])) faces.push({ css: m[2], base: sheet.href });
+            }
+          } catch (e) {}
+        }
+      }
+      const parts = await Promise.all(faces.map(async f => {
+        const urls = [];
+        f.css.replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g, (_, u) => { urls.push(u); return _; });
+        let css = f.css;
+        for (const u of urls) {
+          const data = await toDataUrl(new URL(u, f.base).href);
+          if (!data) return '';
+          css = css.split(u).join(data);
+        }
+        return css;
+      }));
+      return parts.filter(Boolean).join('\n');
+    })().catch(() => '');
+    return fontCssPromise;
+  }
+
+  function vectorQrSvg(text) {
+    const qr = window.OmniLib.QR.encode(text, 'MEDIUM');
+    const quiet = 4, n = qr.size + quiet * 2;
+    let d = '';
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) {
+        if (qr.getModule(x, y)) d += `M${x + quiet},${y + quiet}h1v1h-1z`;
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img"><rect width="${n}" height="${n}" fill="#ffffff"/><path d="${d}" fill="#090d16"/></svg>`;
+  }
+
+  function makeStage(css) {
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.tabIndex = -1;
+    iframe.style.cssText = 'position:fixed;left:-20000px;top:0;width:1600px;height:1400px;border:0;opacity:0;pointer-events:none;';
+    document.body.appendChild(iframe);
+    const doc = iframe.contentDocument;
+    doc.open();
+    doc.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><style>${css}</style></head><body><div class="cdx-root" id="cdxMount"></div></body></html>`);
+    doc.close();
+    return iframe;
+  }
+
+  async function settle(doc, root) {
+    await Promise.all(Array.from(root.querySelectorAll('img')).map(img => (
+      img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })
+    )));
+    try { await doc.fonts.ready; } catch (e) {}
+    await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+  }
+
+  function overflows(frame) {
+    const els = [frame.querySelector('.cd-card'), ...frame.querySelectorAll('.cd-scroll-zone, .cd-inner')];
+    return els.some(el => el && el.scrollHeight > el.clientHeight + 2);
+  }
+
+  // Render the live card design for one size and face; returns the frame
+  // element (inside the stage iframe) laid out at cssW × cssH.
+  function layoutDesign(doc, rawCard, rawLayout, dimKey, face, cssW, cssH) {
+    const mount = doc.getElementById('cdxMount');
+    window.CardlyDimensions.render(mount, rawCard, rawLayout, {
+      dimension: dimKey, staticExport: true, flipped: face === 'back',
+    });
+    const frame = mount.querySelector('.cd-frame');
+    if (!frame) throw new Error('card did not render');
+    if (dimKey === 'dual_16_10') {
+      // Show one face flat instead of the 3D flip scene.
+      const scene = frame.querySelector('.cd-3d-scene');
+      const card = scene && scene.querySelector(`[data-face="${face === 'back' ? 'back' : 'front'}"] > .cd-card`);
+      if (!card) throw new Error('dual face missing');
+      scene.replaceWith(card);
+    }
+    frame.style.width = cssW + 'px';
+    frame.style.height = cssH + 'px';
+    return frame;
+  }
+
+  async function serializeFrame(frame, cssW, cssH, W, H, css) {
+    const clone = frame.cloneNode(true);
+    // Vector QR codes, so they stay sharp at any export size.
+    clone.querySelectorAll('.cd-qr-mount').forEach(mount => {
+      const text = mount.getAttribute('data-qr-url');
+      if (text && window.OmniLib && window.OmniLib.QR) mount.innerHTML = vectorQrSvg(text);
+    });
+    // Any other canvas becomes a picture of itself.
+    const srcCanvases = frame.querySelectorAll('canvas');
+    clone.querySelectorAll('canvas').forEach((c, i) => {
+      const img = document.createElement('img');
+      try { img.src = srcCanvases[i].toDataURL('image/png'); } catch (e) {}
+      img.className = c.className;
+      img.setAttribute('style', c.getAttribute('style') || '');
+      c.replaceWith(img);
+    });
+    await Promise.all(Array.from(clone.querySelectorAll('img')).map(async img => {
+      img.removeAttribute('loading');
+      img.removeAttribute('srcset');
+      const src = img.getAttribute('src');
+      const data = await toDataUrl(src);
+      if (data) img.setAttribute('src', data); else img.removeAttribute('src');
+    }));
+    await Promise.all(Array.from(clone.querySelectorAll('[style*="url("]')).map(async el => {
+      let style = el.getAttribute('style');
+      const urls = [];
+      style.replace(/url\(\s*['"]?([^'")]+)['"]?\s*\)/g, (_, u) => { urls.push(u); return _; });
+      for (const u of urls) {
+        const data = await toDataUrl(u.replace(/&amp;/g, '&'));
+        style = style.split(u).join(data || '');
+      }
+      el.setAttribute('style', style);
+    }));
+    clone.querySelectorAll('button, a').forEach(el => el.removeAttribute('href'));
+
+    const html = new XMLSerializer().serializeToString(clone);
+    const safeCss = css.replace(/<\/style/gi, '<\\/style');
+    // Scale with a CSS transform rather than the SVG viewBox: Safari draws
+    // foreignObject content at 1x and ignores viewBox scaling.
+    const k = W / cssW;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">` +
+      `<foreignObject x="0" y="0" width="${W}" height="${H}">` +
+      `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;overflow:hidden">` +
+      `<div class="cdx-root" style="width:${cssW}px;height:${cssH}px;overflow:hidden;transform:scale(${k});transform-origin:0 0">` +
+      `<style>${escXml(safeCss).replace(/&apos;/g, "'").replace(/&quot;/g, '"')}</style>${html}</div></div></foreignObject></svg>`;
+  }
+
+  function loadSvgImage(svg) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.decoding = 'sync';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('export image failed to load'));
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+
+  async function renderDesignCanvas(rawCard, rawLayout, dimKey, face) {
+    const dim = resolveTargetDimensions(dimKey);
+    const base = DESIGN_WIDTH[dim.id];
+    if (!base || !window.CardlyDimensions || !window.XMLSerializer) throw new Error('design export unavailable');
+    const [cardCss, fontCss] = await Promise.all([loadCardCss(), loadFontCss()]);
+    if (!cardCss) throw new Error('card stylesheet unavailable');
+    const css = fontCss + '\n' + cardCss + '\n' + EXPORT_CSS + (isWebKitOnly() ? WEBKIT_CSS : '');
+    const W = dim.width, H = dim.height;
+
+    const stage = makeStage(css);
+    try {
+      const doc = stage.contentDocument;
+      // Lay out at the design width; if content does not fit, give it a
+      // little more room (text then comes out slightly smaller) rather than
+      // cutting anything off.
+      let cssW = base, cssH = Math.round(base * H / W), frame = null;
+      for (let step = 0; step < 6; step++) {
+        cssW = Math.round(base * Math.pow(1.1, step));
+        cssH = Math.round(cssW * H / W);
+        frame = layoutDesign(doc, rawCard, rawLayout, dim.id, face, cssW, cssH);
+        await settle(doc, frame);
+        if (!overflows(frame)) break;
+      }
+      const svg = await serializeFrame(frame, cssW, cssH, W, H, css);
+      const img = await loadSvgImage(svg);
+      const canvas = document.createElement('canvas');
+      canvas.width = W; canvas.height = H;
+      const ctx = canvas.getContext('2d');
+      const card = frame.querySelector('.cd-card');
+      const bg = card ? stage.contentWindow.getComputedStyle(card).backgroundColor : '';
+      const paint = () => {
+        ctx.fillStyle = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#ffffff';
+        ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(img, 0, 0, W, H);
+      };
+      paint();
+      if (isWebKitOnly()) {
+        // Safari can leave out pictures inside the SVG on its first draw;
+        // drawing again after they decode fills them in.
+        await new Promise(res => setTimeout(res, 120));
+        paint();
+      }
+      canvas.getContext('2d').getImageData(0, 0, 1, 1); // throws if the canvas is blocked
+      return canvas;
+    } finally {
+      stage.remove();
+    }
+  }
+
+  /**
+   * Draw the card for export. Uses the live card design; falls back to the
+   * built-in canvas renderer for custom sizes or if the browser cannot draw it.
+   */
+  async function renderCanvas(rawCard, rawLayout, dimKey, face, customOpts) {
+    if (dimKey !== 'custom' && !(customOpts && customOpts.classicRenderer)) {
+      try {
+        return await renderDesignCanvas(rawCard, rawLayout, dimKey, face);
+      } catch (e) {
+        if (window.console) console.warn('Cardly export: using the basic renderer.', e);
+      }
+    }
+    return renderCanvasClassic(rawCard, rawLayout, dimKey, face, customOpts);
   }
 
   function canvasToBlob(canvas, mime, quality) {
@@ -1593,6 +1905,7 @@
 
   window.CardlyExport = {
     renderCanvas,
+    renderCanvasClassic,
     buildVectorSvg,
     validateQrScannability,
     exportCard,
