@@ -864,6 +864,10 @@ body.is-cardly .cardly-hero > .container > *:nth-child(n+5) { animation-delay: .
   width: 52px; height: 38px; padding: 2px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface); cursor: pointer;
 }
+/* Spec §6.6: the generic `.row > * { flex: 1; min-width: 140px }` stretched the
+   swatch across the field, so a near-white colour (default text #f8fafc) showed
+   as a blank white block. Keep it swatch-sized. */
+.row > .c2-color-inp { flex: 0 0 52px; min-width: 0; }
 
 .c2-block-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .c2-block-item {
