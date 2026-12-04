@@ -587,3 +587,19 @@ function cardly_activation_numbers(string $nowUtc): array
     }
     return $out;
 }
+
+/**
+ * Turn hidden branding back on when the card's plan no longer includes it
+ * (e.g. Pro ended). Applied when a card is shown or exported, not only on save.
+ * Returns [card, layout].
+ */
+function cardly_enforce_branding(array $cardEnt, array $card, array $layout): array
+{
+    if (empty($cardEnt['hideBranding'])) {
+        $card['hideBranding'] = false;
+        if (isset($layout['globalStyle']) && is_array($layout['globalStyle'])) {
+            $layout['globalStyle']['hideBranding'] = false;
+        }
+    }
+    return [$card, $layout];
+}

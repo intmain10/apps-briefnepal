@@ -59,6 +59,7 @@ if ($mode === 'edit') {
 if ($mode === 'edit' && isset($raw)) {
     $entitlements = cardly_card_entitlements(cardly_owner_entitlements($raw), $raw);
     $editable     = cardly_owner_can_edit($raw, $slug);
+    [$card, $layout] = cardly_enforce_branding($entitlements, $card, $layout ?: cardly_default_layout());
 } else {
     $entitlements = cardly_user_entitlements($user);
     $editable     = true;

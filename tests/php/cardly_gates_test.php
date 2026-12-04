@@ -42,4 +42,14 @@ return [
     'new card template falls back to a free one' => fn() => assert_same(['glass', 'minimal'],
         [cardly_allowed_new_template(cardly_entitlements(null, '2030-01-01 00:00:00'), 'luxury'),
          cardly_allowed_new_template(cardly_entitlements(null, '2030-01-01 00:00:00'), 'minimal')]),
+    'expired pro card shows branding again' => function () use ($free) {
+        $card = ['createdAt' => '2030-01-01T00:00:00+00:00', 'hideBranding' => true];
+        [$c, $l] = cardly_enforce_branding(cardly_card_entitlements($free(), $card), $card, ['globalStyle' => ['hideBranding' => true]]);
+        assert_same([false, false], [$c['hideBranding'], $l['globalStyle']['hideBranding']]);
+    },
+    'legacy card keeps hidden branding on free' => function () use ($free) {
+        $card = ['createdAt' => '2020-01-01T00:00:00+00:00', 'hideBranding' => true];
+        [$c, $l] = cardly_enforce_branding(cardly_card_entitlements($free(), $card), $card, ['globalStyle' => ['hideBranding' => true]]);
+        assert_same([true, true], [$c['hideBranding'], $l['globalStyle']['hideBranding']]);
+    },
 ];

@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/includes/cardly_google_contacts.php';
 require_once __DIR__ . '/includes/cardly_contacts.php';
+require_once __DIR__ . '/includes/cardly_billing.php';
 
 $slug = preg_replace('/[^a-z0-9-]/', '', (string) ($_GET['slug'] ?? ''));
 $kToken = (string) ($_GET['k'] ?? '');
@@ -22,6 +23,8 @@ if (!$rawCard || !cardly_can_view($rawCard, $kToken)) {
 
 $card   = cardly_public($rawCard, $slug);
 $layout = cardly_load_layout($slug, $rawCard);
+// Hidden branding only holds while the owner's plan (or grandfathering) allows it.
+[$card, $layout] = cardly_enforce_branding(cardly_card_entitlements(cardly_owner_entitlements($rawCard), $rawCard), $card, $layout);
 
 // Active dimension: ?dim=<key> override if valid, else owner's defaultDimension.
 $dimCatalog = cardly_dimensions_catalog();
