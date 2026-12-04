@@ -485,3 +485,50 @@ function cardly_mail_request_rejected(array $user, string $reason): bool
         . '<a href="' . eattr(cardly_link('upgrade')) . '">' . e(cardly_display_link('upgrade')) . '</a></p>'
     );
 }
+
+/* --------------------------------------------------------- renewal reminders */
+
+/**
+ * Subscriptions that should get a "Pro ends soon" email today: the account's
+ * latest Pro period ends 7, 1 or 0 calendar days (UTC) after $nowUtc and that
+ * milestone has not been sent. A period followed by a later one is skipped.
+ */
+function cardly_due_reminders(string $nowUtc): array
+{
+    if (!cardly_billing_pdo()) {
+        return [];
+    }
+    $today = strtotime(gmdate('Y-m-d', (int) strtotime($nowUtc . ' UTC')) . ' UTC');
+    $out = [];
+    $rows = cardly_billing_rows(
+        "SELECT s.* FROM cardly_subscriptions s
+         WHERE s.status = 'active' AND s.plan = 'pro' AND s.expires_at > ?
+           AND NOT EXISTS (SELECT 1 FROM cardly_subscriptions t
+                           WHERE t.user_id = s.user_id AND t.status = 'active' AND t.expires_at > s.expires_at)",
+        [$nowUtc]
+    );
+    foreach ($rows as $s) {
+        $endDay = strtotime(substr((string) $s['expires_at'], 0, 10) . ' UTC');
+        $days = (int) round(($endDay - $today) / 86400);
+        $milestone = [7 => '7d', 1 => '1d', 0 => '0d'][$days] ?? null;
+        if ($milestone === null) {
+            continue;
+        }
+        $sent = array_filter(explode(',', (string) $s['reminders']));
+        if (in_array($milestone, $sent, true)) {
+            continue;
+        }
+        $out[] = ['sub' => $s, 'milestone' => $milestone];
+    }
+    return $out;
+}
+
+function cardly_mark_reminded(int $subId, string $milestone): void
+{
+    $pdo = cardly_billing_pdo();
+    if (!$pdo) {
+        return;
+    }
+    $st = $pdo->prepare('UPDATE cardly_subscriptions SET reminders = ' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'reminders || ?' : 'CONCAT(reminders, ?)') . ' WHERE id = ?');
+    $st->execute([$milestone . ',', $subId]);
+}
