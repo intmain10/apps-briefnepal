@@ -76,7 +76,7 @@ require __DIR__ . '/includes/header.php';
       <img class="cardly-deck__card" src="<?= eattr(url('assets/images/cardly-hero-' . $i . '.jpg?v=' . OMNITOOLS_VERSION)) ?>" alt="" width="1200" height="630" <?= $i === 1 ? 'fetchpriority="high"' : 'loading="lazy"' ?>>
       <?php endfor; ?>
     </div>
-    <p class="muted" style="font-size:12.5px;margin-top:14px">One card, <?= count($templates) ?> themes, endless connections.</p>
+    <p class="muted" style="font-size:12.5px;margin-top:14px">One card, <?= count(array_filter($templates, fn($t) => empty($t["legacy"]))) ?> themes, endless connections.</p>
     <script>
     (function () {
       var deck = document.getElementById('cardlyDeck');

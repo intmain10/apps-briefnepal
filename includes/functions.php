@@ -112,6 +112,12 @@ function cardly_link(string $path = ''): string
     return url('cardly' . ($path !== '' ? '/' . $path : ''));
 }
 
+/** Page <title> on the Cardly domain: "<label> · Cardly" (Cardly brand only). */
+function cardly_title(string $label): string
+{
+    return $label . ' · Cardly';
+}
+
 /** A card's public link for display, without the scheme (cardly.briefnepal.com/<slug>). */
 function cardly_display_link(string $slug): string
 {
