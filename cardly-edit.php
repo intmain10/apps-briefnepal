@@ -73,7 +73,7 @@ $boot = [
 ];
 
 $page = [
-    'title'           => ($mode === 'edit' ? 'Edit your card' : 'Create your card') . ' · Cardly 2.0 | ' . SITE_NAME,
+    'title'           => cardly_title($mode === 'edit' ? 'Edit your card' : 'Create your card'),
     'description'     => 'Design your multi-dimensional digital business card with Cardly Dimensions.',
     'canonical'       => cardly_link('new'),
     'noindex'         => true,

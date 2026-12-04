@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cardly render fixture (dev only)</title>
+<link rel="stylesheet" href="/assets/css/style.css">
+<link rel="stylesheet" href="/assets/css/cardly.css">
+<link rel="stylesheet" href="/assets/css/cardly-dimensions.css">
+<style>#out > div { width: 420px; margin: 12px; display: inline-block; vertical-align: top; }</style>
+</head>
+<body class="is-cardly">
+<div id="out"></div>
+<script src="/assets/js/lib.js"></script>
+<script src="/assets/js/cardly-dimensions.js"></script>
+<script>
+  // Renders every non-legacy template × light/dark surface × each name.
+  window.renderAll = function (names) {
+    const CD = window.CardlyDimensions;
+    const out = document.getElementById('out');
+    out.innerHTML = '';
+    Object.entries(CD.TEMPLATE_SPECS).forEach(([tpl, spec]) => {
+      if (spec.legacy) return;
+      ['light', 'dark'].forEach((surface) => {
+        names.forEach((name) => {
+          const wrap = document.createElement('div');
+          wrap.dataset.case = tpl + '|' + surface + '|' + name;
+          out.appendChild(wrap);
+          CD.render(wrap, {
+            name, template: tpl, designation: 'Brand Designer', company: 'Studio Kathmandu',
+            about: 'I design logos and packaging.', contact: {}, socials: {}, verified: true,
+          }, { themePreset: tpl, globalStyle: { surfaceMode: surface } }, { dimension: 'mobile_9_16' });
+        });
+      });
+    });
+    return out.querySelectorAll('[data-case]').length;
+  };
+</script>
+</body>
+</html>

@@ -13,7 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/cardly_contacts.php';
 
 if (!cardly_accounts_enabled()) {
-    $page = ['title' => 'Contacts · Cardly | ' . SITE_NAME, 'noindex' => true, 'is_cardly' => true];
+    $page = ['title' => cardly_title('Contacts'), 'noindex' => true, 'is_cardly' => true];
     require __DIR__ . '/includes/header.php';
     echo '<div class="cardly-auth"><div class="cardly-auth__card"><h1>Contacts Dashboard</h1>'
         . '<p class="muted">Cardly Contacts requires user accounts (database connection).</p>'
@@ -45,7 +45,7 @@ $boot = [
 ];
 
 $page = [
-    'title'           => 'Contacts Dashboard · Cardly | ' . SITE_NAME,
+    'title'           => cardly_title('Contacts'),
     'description'     => 'Manage your saved Cardly contacts, groups, private notes, and card exchanges.',
     'canonical'       => cardly_link('contacts'),
     'noindex'         => true,

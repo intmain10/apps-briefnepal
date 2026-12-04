@@ -112,6 +112,18 @@ function cardly_link(string $path = ''): string
     return url('cardly' . ($path !== '' ? '/' . $path : ''));
 }
 
+/** Page <title> on the Cardly domain: "<label> · Cardly" (Cardly brand only). */
+function cardly_title(string $label): string
+{
+    return $label . ' · Cardly';
+}
+
+/** A card's public link for display, without the scheme (cardly.briefnepal.com/<slug>). */
+function cardly_display_link(string $slug): string
+{
+    return (string) preg_replace('#^https?://#', '', cardly_link($slug));
+}
+
 /** Is the current request being served on the dedicated Cardly domain? */
 function cardly_is_host(): bool
 {

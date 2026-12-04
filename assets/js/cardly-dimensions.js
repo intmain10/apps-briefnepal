@@ -257,7 +257,7 @@
   }
 
   function verifiedSeal(verified) {
-    const label = verified ? 'Verified Cardly identity' : 'Cardly member';
+    const label = verified ? 'Email verified' : 'Cardly member';
     const c1 = verified ? '#38bdf8' : '#60a5fa';
     const c2 = verified ? '#1d4ed8' : '#2563eb';
     return `<span class="cd-badge" role="img" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="${c2}" d="M23 12l-2.44-2.79.34-3.69-3.61-.82-1.89-3.2L12 2.96 8.6 1.5 6.71 4.69 3.1 5.5l.34 3.7L1 12l2.44 2.79-.34 3.7 3.61.82L8.6 22.5l3.4-1.47 3.4 1.46 1.89-3.19 3.61-.82-.34-3.69L23 12z"/><circle cx="12" cy="12" r="6.5" fill="${c1}" opacity="0.2"/><path d="M8.3 12.3l2.5 2.5 5.4-5.4" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;

@@ -50,7 +50,7 @@ if ($do === 'logout') {
 /* --------------------------------------------------------- accounts down */
 if (!$accounts && in_array($do, ['login', 'signup', 'dashboard', 'forgot', 'reset', 'verify', 'resend', 'google'], true)) {
     // Graceful: DB/accounts not configured yet.
-    $page = ['title' => 'Accounts, Cardly | ' . SITE_NAME, 'noindex' => true, 'is_cardly' => true];
+    $page = ['title' => cardly_title('Accounts'), 'noindex' => true, 'is_cardly' => true];
     require __DIR__ . '/includes/header.php';
     echo '<div class="cardly-auth"><div class="cardly-auth__card"><h1>Accounts are being set up</h1>'
         . '<p class="muted">Sign-in isn’t available just yet. You can still create a card as a guest.</p>'
@@ -140,7 +140,7 @@ $flash = cardly_take_flash();
 $user = cardly_current_user();
 
 $page = [
-    'title'     => ucfirst($do) . ', Cardly | ' . SITE_NAME,
+    'title'     => cardly_title(['login' => 'Sign in', 'signup' => 'Create account', 'dashboard' => 'My cards'][$do] ?? ucfirst($do)),
     'noindex'   => true,
     'is_cardly' => true,
     'canonical' => cardly_link($do),
@@ -268,7 +268,7 @@ require __DIR__ . '/includes/header.php';
           <div class="cardly-dash__card">
             <div class="cardly-dash__card-body">
               <h3><?= e($c['name'] ?: $c['slug']) ?></h3>
-              <p class="muted">/cardly/<?= e($c['slug']) ?>
+              <p class="muted"><?= e(cardly_display_link($c['slug'])) ?>
                 <?php if ((int) $c['published'] !== 1): ?><span class="cardly-badge cardly-badge--warn">Draft</span>
                 <?php elseif ($c['shared']): ?><span class="cardly-badge cardly-badge--ok">Shared</span>
                 <?php else: ?><span class="cardly-badge cardly-badge--private">Private</span><?php endif; ?>
