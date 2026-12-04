@@ -75,5 +75,12 @@ return [
         assert_same([true, true], [is_string($name) && (bool) preg_match('/^[a-f0-9]{32}\.png$/', $name),
             str_contains((string) @file_get_contents($dir . '/.htaccess'), 'Require all denied')]);
     },
+    'numbers count active pro and revenue' => function () { billing_test_db();
+        $a = cardly_create_request(7, 1, 'esewa', 'TX1', '98', null, '2027-01-02 00:00:00');
+        $b = cardly_create_request(8, 12, 'bank', 'TX2', '98', null, '2027-01-03 00:00:00');
+        cardly_approve_request($a['id'], '2027-01-04 00:00:00');
+        cardly_approve_request($b['id'], '2027-01-05 00:00:00');
+        $n = cardly_billing_numbers('2027-01-15 00:00:00');
+        assert_same([2, 279800, 0], [$n['activePro'], $n['revenueByMonth']['2027-01'], $n['pendingRequests']]); },
     'upgrade is a reserved card link' => fn() => assert_same(true, in_array('upgrade', cardly_reserved(), true)),
 ];

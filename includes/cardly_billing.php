@@ -419,3 +419,69 @@ function cardly_store_proof(array $file): ?string
 {
     return cardly_store_image_upload($file, cardly_proofs_dir());
 }
+
+/* ------------------------------------------------------------- admin numbers */
+
+/**
+ * Owner dashboard figures. Revenue counts approved requests by the month they
+ * were approved, for the last 6 months (oldest first, zero-filled).
+ */
+function cardly_billing_numbers(string $nowUtc): array
+{
+    $out = ['activePro' => 0, 'pendingRequests' => 0, 'revenueByMonth' => [], 'templateUsage' => []];
+    $base = strtotime(gmdate('Y-m-01 00:00:00', (int) strtotime($nowUtc . ' UTC')) . ' UTC');
+    for ($i = 5; $i >= 0; $i--) {
+        $out['revenueByMonth'][gmdate('Y-m', (int) strtotime("-$i months", $base))] = 0;
+    }
+    if (!cardly_billing_pdo()) {
+        return $out;
+    }
+    $out['activePro'] = (int) (cardly_billing_row(
+        "SELECT COUNT(DISTINCT user_id) AS n FROM cardly_subscriptions WHERE status = 'active' AND plan = 'pro' AND starts_at <= ? AND expires_at > ?",
+        [$nowUtc, $nowUtc]
+    )['n'] ?? 0);
+    $out['pendingRequests'] = (int) (cardly_billing_row("SELECT COUNT(*) AS n FROM cardly_payment_requests WHERE status = 'pending'")['n'] ?? 0);
+    $from = array_key_first($out['revenueByMonth']) . '-01 00:00:00';
+    foreach (cardly_billing_rows("SELECT amount_paisa, reviewed_at FROM cardly_payment_requests WHERE status = 'approved' AND reviewed_at >= ?", [$from]) as $r) {
+        $m = substr((string) $r['reviewed_at'], 0, 7);
+        if (isset($out['revenueByMonth'][$m])) {
+            $out['revenueByMonth'][$m] += (int) $r['amount_paisa'];
+        }
+    }
+    try {
+        foreach (cardly_billing_rows('SELECT template, COUNT(*) AS n FROM cardly_cards GROUP BY template ORDER BY n DESC') as $r) {
+            $out['templateUsage'][(string) $r['template']] = (int) $r['n'];
+        }
+    } catch (Throwable $e) {
+        // cards table missing (tests / file-fallback) — leave empty
+    }
+    return $out;
+}
+
+/* ------------------------------------------------------------------- emails */
+
+function cardly_mail_plan_approved(array $user, array $sub): bool
+{
+    $end = gmdate('j F Y', (int) strtotime((string) $sub['expires_at'] . ' UTC'));
+    return cardly_mail(
+        (string) $user['email'],
+        'Your Cardly Pro is active',
+        '<p>Hi ' . e((string) ($user['name'] ?? '')) . ',</p>'
+        . '<p>Thanks for your payment. Cardly Pro is now active on your account until <b>' . e($end) . '</b>.</p>'
+        . '<p>You can now make up to 5 cards, use all 12 templates, export every format and hide “Powered by Cardly”.</p>'
+        . '<p><a href="' . eattr(cardly_link('dashboard')) . '">Open your dashboard</a></p>'
+    );
+}
+
+function cardly_mail_request_rejected(array $user, string $reason): bool
+{
+    return cardly_mail(
+        (string) $user['email'],
+        'We could not confirm your Cardly payment',
+        '<p>Hi ' . e((string) ($user['name'] ?? '')) . ',</p>'
+        . '<p>We could not confirm the payment you reported for Cardly Pro.</p>'
+        . '<p>Reason: ' . e($reason) . '</p>'
+        . '<p>If you did pay, reply to this email with a screenshot, or send the details again: '
+        . '<a href="' . eattr(cardly_link('upgrade')) . '">' . e(cardly_display_link('upgrade')) . '</a></p>'
+    );
+}

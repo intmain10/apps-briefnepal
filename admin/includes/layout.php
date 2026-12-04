@@ -14,6 +14,7 @@ function admin_head(string $title): void
         'categories.php' => ['Categories', 'grid'],
         'blog.php'       => ['Blog', 'doc'],
         'feedback.php'   => ['Feedback', 'heart'],
+        'cardly.php'     => ['Cardly', 'money'],
         'analytics.php'  => ['Analytics', 'search'],
         'settings.php'   => ['Settings', 'calc'],
         'backup.php'     => ['Backup', 'download'],
