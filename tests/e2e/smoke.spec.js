@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 test('landing renders', async ({ page }) => {
   const res = await page.goto('/');

@@ -1,4 +1,4 @@
-const { test, expect } = require('@playwright/test');
+const { test, expect } = require('./fixtures');
 
 const NAMES = ['Madonna', 'Audit Test', 'Ram Bahadur Thapa Magar'];
 

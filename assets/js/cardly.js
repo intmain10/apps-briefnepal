@@ -82,10 +82,15 @@
     const name = root.querySelector('#cName');
     let linkTouched = false;
     const slugify = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24);
-    user.addEventListener('input', () => { user.value = slugify(user.value); linkTouched = user.value !== ''; });
+    // While typing, keep a trailing hyphen so "my-studio" can be typed; trim it on create.
+    const slugifyTyping = v => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 24);
+    user.addEventListener('input', () => { user.value = slugifyTyping(user.value); linkTouched = user.value !== ''; });
+    // The suggested link is selected on focus, so typing replaces it instead of appending.
+    user.addEventListener('focus', () => { if (!linkTouched) user.select(); });
     name.addEventListener('input', () => { if (!linkTouched) user.value = slugify(name.value); });
 
     root.querySelector('#cCreate').addEventListener('click', async () => {
+      user.value = slugify(user.value);
       const nameV = name.value.trim(), username = user.value.trim();
       const msg = root.querySelector('#cCreateMsg');
       msg.innerHTML = '<div class="row"><div class="spinner"></div><span>Creating your card…</span></div>';
