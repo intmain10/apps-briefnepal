@@ -41,7 +41,7 @@ test('landing content is visible when the motion library fails to load', async (
   await page.goto('/');
   await page.waitForTimeout(3000);
   const hidden = await page.evaluate(() => [...document.querySelectorAll(
-    '.lp-stage__card, .lp-phone, .lp-phone__saved, .lp-head, .lp-tpl, .lp-steps li, .lp-features > div, .lp-plan, .lp-close__inner'
+    '.lp-stage__card, .lp-phone, .lp-phone__saved, .lp-head, .lp-tpl, .lp-steps li, .lp-features > div, .lp-plan, .lp-close__inner, .lp-stats > div, .lp-people li, .lp-quote'
   )].filter((el) => Number(getComputedStyle(el).opacity) < 0.99).length);
   expect(hidden).toBe(0);
 });

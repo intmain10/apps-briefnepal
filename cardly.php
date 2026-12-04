@@ -8,6 +8,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/cardly_auth.php';
 require_once __DIR__ . '/includes/cardly_billing.php';
 require_once __DIR__ . '/includes/cardly_dimensions.php';
+require_once __DIR__ . '/includes/cardly_proof.php';
 
 $templates = array_filter(cardly_templates(), fn($t) => empty($t['legacy']));
 $freeTemplates = cardly_free_templates();
@@ -28,6 +29,9 @@ $proofAvatars = array_slice(array_values(array_filter(
     $published,
     fn($c) => trim((string) ($c['photo'] ?? '')) !== ''
 )), 0, 6);
+$featured = cardly_proof_featured($published, 8);
+$proofStats = cardly_proof_visible_stats(cardly_proof_stats());
+$quotes = cardly_proof_testimonials();
 
 $page = [
     'title'        => 'Cardly — Digital Business Cards for Nepal',
@@ -144,6 +148,54 @@ require __DIR__ . '/includes/header.php';
     <?php endforeach; ?>
   </div>
 </section>
+
+<?php if (count($featured) >= 4): ?>
+<section class="lp-section container" id="real-cards">
+  <div class="lp-head">
+    <h2>Cards people are already sharing</h2>
+    <p>These are real Cardly cards. Their owners chose to list them in Discover, so anyone can open them.</p>
+  </div>
+  <?php if ($proofStats): ?>
+  <dl class="lp-stats">
+    <?php foreach ($proofStats as $st): ?>
+      <div><dt><?= e($st['label']) ?></dt><dd><?= e($st['value']) ?></dd></div>
+    <?php endforeach; ?>
+  </dl>
+  <?php endif; ?>
+  <ul class="lp-people">
+    <?php foreach ($featured as $c): $initial = mb_strtoupper(mb_substr(trim($c['name']), 0, 1)); ?>
+      <li>
+        <a class="lp-person" href="<?= eattr(cardly_link($c['slug'])) ?>">
+          <?php if (trim($c['photo']) !== ''): ?>
+            <img class="lp-person__photo" src="<?= eattr($c['photo']) ?>" alt="" width="56" height="56" loading="lazy">
+          <?php else: ?>
+            <span class="lp-person__photo lp-person__photo--initial" aria-hidden="true"><?= e($initial) ?></span>
+          <?php endif; ?>
+          <span class="lp-person__text">
+            <span class="lp-person__name"><?= e($c['name']) ?></span>
+            <?php if (trim($c['tagline']) !== ''): ?><span class="lp-person__tag"><?= e($c['tagline']) ?></span><?php endif; ?>
+          </span>
+        </a>
+      </li>
+    <?php endforeach; ?>
+  </ul>
+  <p class="lp-people__more"><a href="<?= eattr(cardly_link('discover')) ?>">Browse every card in Discover</a></p>
+
+  <?php if ($quotes): ?>
+  <div class="lp-quotes">
+    <?php foreach ($quotes as $q): ?>
+      <figure class="lp-quote">
+        <blockquote><p><?= e($q['quote']) ?></p></blockquote>
+        <figcaption>
+          <?php if ($q['slug'] !== ''): ?><a href="<?= eattr(cardly_link($q['slug'])) ?>"><?= e($q['name']) ?></a><?php else: ?><?= e($q['name']) ?><?php endif; ?>
+          <?php if ($q['role'] !== ''): ?><span><?= e($q['role']) ?></span><?php endif; ?>
+        </figcaption>
+      </figure>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <section class="lp-section container">
   <div class="lp-head">
