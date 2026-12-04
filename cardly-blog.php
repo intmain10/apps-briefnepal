@@ -165,7 +165,7 @@ require __DIR__ . '/includes/header.php';
 
     <div class="widget mt-8" style="border-radius:var(--radius-lg);text-align:center">
       <h3 class="widget__title" style="justify-content:center">Build your own card</h3>
-      <p class="muted" style="font-size:15px;margin-bottom:14px">One link with your contact details, socials, portfolio and a QR code. Free, no watermark, no app needed.</p>
+      <p class="muted" style="font-size:15px;margin-bottom:14px">One link with your contact details, socials, portfolio and a QR code. Free forever plan, no app needed.</p>
       <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>">Create your free card →</a>
     </div>
   </article>

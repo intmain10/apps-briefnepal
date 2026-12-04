@@ -231,6 +231,8 @@ if (!$billing) {
     <span class="cx-stat"><b><?= (int) $n['pendingRequests'] ?></b>Waiting for you</span>
     <span class="cx-stat"><b><?= $signups30 ?></b>Sign-ups, last 30 days</span>
     <span class="cx-stat"><b><?= $published ?></b>Published cards</span>
+    <?php $act = cardly_activation_numbers($now); ?>
+    <span class="cx-stat"><b><?= (int) $act['activated'] ?> of <?= (int) $act['published'] ?></b>Activated (last 30 days)</span>
   </div>
   <h2 class="mt-6" style="font-size:18px">Revenue (confirmed payments)</h2>
   <table class="cx-table"><thead><tr><th>Month</th><th>Amount</th></tr></thead><tbody>

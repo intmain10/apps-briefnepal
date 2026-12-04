@@ -532,3 +532,58 @@ function cardly_mark_reminded(int $subId, string $milestone): void
     $st = $pdo->prepare('UPDATE cardly_subscriptions SET reminders = ' . ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite' ? 'reminders || ?' : 'CONCAT(reminders, ?)') . ' WHERE id = ?');
     $st->execute([$milestone . ',', $subId]);
 }
+
+/* --------------------------------------------------------------- activation */
+
+/**
+ * A card is "activated" when, within 7 days of its first publish, it was
+ * shared or someone saved the contact. $eventDates are 'Y-m-d' strings.
+ */
+function cardly_is_activated(array $card, array $eventDates): bool
+{
+    $first = (string) ($card['firstPublishedAt'] ?? '');
+    $ts = $first !== '' ? strtotime($first) : false;
+    if ($ts === false) {
+        return false;
+    }
+    $start = gmdate('Y-m-d', $ts);
+    $end = gmdate('Y-m-d', $ts + 7 * 86400);
+    foreach ($eventDates as $d) {
+        $d = (string) $d;
+        if ($d >= $start && $d <= $end) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Cards first published in the last 30 days, and how many of them activated. */
+function cardly_activation_numbers(string $nowUtc): array
+{
+    $out = ['published' => 0, 'activated' => 0];
+    if (!cardly_billing_pdo()) {
+        return $out;
+    }
+    $since = strtotime($nowUtc . ' UTC') - 30 * 86400;
+    try {
+        $rows = cardly_billing_rows('SELECT slug FROM cardly_cards WHERE published = 1 AND updated_at >= ?', [gmdate('Y-m-d H:i:s', $since)]);
+    } catch (Throwable $e) {
+        return $out;
+    }
+    foreach ($rows as $r) {
+        $card = cardly_load((string) $r['slug']);
+        $first = $card ? strtotime((string) ($card['firstPublishedAt'] ?? '')) : false;
+        if (!$card || $first === false || $first < $since) {
+            continue;
+        }
+        $out['published']++;
+        $dates = array_column(cardly_billing_rows(
+            "SELECT event_date FROM cardly_analytics_events WHERE card_slug = ? AND event_type IN ('share', 'save_confirmed', 'vcf_download')",
+            [(string) $r['slug']]
+        ), 'event_date');
+        if (cardly_is_activated($card, $dates)) {
+            $out['activated']++;
+        }
+    }
+    return $out;
+}

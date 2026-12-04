@@ -255,6 +255,8 @@ if ($action === 'save') {
 
     // A real save publishes the card — from now on it holds its username.
     $card['published'] = true;
+    // Remember the first publish once (used for activation numbers). Never taken from the client.
+    $card['firstPublishedAt'] = (string) ($before['firstPublishedAt'] ?? '') !== '' ? (string) $before['firstPublishedAt'] : gmdate('c');
 
     if (!cardly_save($slug, $card)) {
         json_error('Could not save. Please try again.', 500);

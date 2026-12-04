@@ -34,7 +34,10 @@ $page = [
         'name' => 'Cardly', 'applicationCategory' => 'BusinessApplication',
         'operatingSystem' => 'Any', 'url' => cardly_link(),
         'description' => 'Free digital business card builder, one shareable link with contact, socials, portfolio and QR code.',
-        'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'USD'],
+        'offers' => [
+            ['@type' => 'Offer', 'name' => 'Free', 'price' => '0', 'priceCurrency' => 'NPR'],
+            ['@type' => 'Offer', 'name' => 'Pro (1 month)', 'price' => '299', 'priceCurrency' => 'NPR'],
+        ],
     ]],
 ];
 
@@ -53,7 +56,7 @@ require __DIR__ . '/includes/header.php';
       <a class="btn btn--primary" href="<?= eattr(cardly_link('new')) ?>" style="font-size:17px;padding:14px 28px"><?= $cardlyUser ? 'Create my card' : 'Create my free card' ?></a>
       <a class="btn btn--ghost" href="<?= eattr($liveUrl) ?>">See a live card →</a>
     </div>
-    <p class="muted mt-4" style="font-size:13px">Free forever · No credit card · Yours in 2 minutes</p>
+    <p class="muted mt-4" style="font-size:13px">Free forever plan. Pro when you’re ready. · No credit card · Yours in 2 minutes</p>
     <?php if (cardly_accounts_enabled()): ?>
       <p class="cardly-hero__acct">
         <?php if ($cardlyUser): ?>
@@ -117,17 +120,62 @@ require __DIR__ . '/includes/header.php';
 <section class="section container">
   <div class="section__head" style="justify-content:center;text-align:center">
     <div>
-      <h2 class="section__title">Free forever. Here's the deal.</h2>
-      <p class="section__desc" style="max-width:580px;margin:8px auto 0">No pricing tricks, no credit card, no catch. Cardly is free, there are no ads, and we never sell your data. Your card is yours to edit or delete anytime.</p>
+      <h2 class="section__title">Free forever plan. Pro when you’re ready.</h2>
+      <p class="section__desc" style="max-width:580px;margin:8px auto 0">Start free with no credit card. Pro is optional and adds more cards, every template and print exports. There are no ads, and we never sell your data. Your card is yours to edit or delete anytime.</p>
     </div>
   </div>
   <div class="cardly-trust__grid">
-    <div class="cardly-trust__item"><b>Always free</b><span>No credit card, no trial, no subscription. Ever.</span></div>
+    <div class="cardly-trust__item"><b>Free plan, forever</b><span>No credit card and no trial. Upgrade only if you want Pro.</span></div>
     <div class="cardly-trust__item"><b>No ads</b><span>No trackers, and we never sell your data.</span></div>
     <div class="cardly-trust__item"><b>One link</b><span>All your socials, contact and work in a single URL.</span></div>
     <div class="cardly-trust__item"><b>2-min setup</b><span>No app to install. Build it and share.</span></div>
   </div>
 </section>
+
+<section class="section container" id="pricing">
+  <div class="section__head" style="justify-content:center;text-align:center">
+    <div>
+      <h2 class="section__title">Simple pricing</h2>
+      <p class="section__desc" style="max-width:520px;margin:8px auto 0">Prices in Nepali rupees. Pay with eSewa, Khalti or bank transfer.</p>
+    </div>
+  </div>
+  <div class="cardly-trust__grid cardly-pricing">
+    <div class="cardly-trust__item cardly-price">
+      <b>Free</b>
+      <span class="cardly-price__amt">Rs 0</span>
+      <ul>
+        <li>1 card</li>
+        <li>6 templates</li>
+        <li>PNG download</li>
+        <li>QR code</li>
+        <li>“Powered by Cardly” shown</li>
+      </ul>
+      <a class="btn btn--ghost" href="<?= eattr(cardly_link('new')) ?>">Create your free card</a>
+    </div>
+    <div class="cardly-trust__item cardly-price cardly-price--pro">
+      <b>Pro</b>
+      <span class="cardly-price__amt">Rs 299 / month</span>
+      <span class="cardly-price__alt">or Rs 2,499 for a year</span>
+      <ul>
+        <li>5 cards</li>
+        <li>All 12 templates</li>
+        <li>Print PDF, SVG and all sizes</li>
+        <li>Hide Cardly branding</li>
+      </ul>
+      <a class="btn btn--primary" href="<?= eattr(cardly_link('upgrade')) ?>">Go Pro</a>
+    </div>
+  </div>
+</section>
+<style>
+.cardly-pricing{grid-template-columns:repeat(auto-fit,minmax(240px,1fr));max-width:720px;margin-left:auto;margin-right:auto}
+.cardly-price{display:flex;flex-direction:column;gap:8px;text-align:left}
+.cardly-price b{font-size:18px}
+.cardly-price__amt{font-size:26px;font-weight:800;color:inherit}
+.cardly-price__alt{font-size:14px}
+.cardly-price ul{margin:4px 0 12px;padding-left:18px;line-height:1.8;flex:1}
+.cardly-price .btn{align-self:stretch;justify-content:center}
+.cardly-price--pro{border-color:#818cf8;box-shadow:0 8px 30px rgba(99,102,241,.15)}
+</style>
 
 <section class="section container">
   <div class="section__head" style="justify-content:center;text-align:center">

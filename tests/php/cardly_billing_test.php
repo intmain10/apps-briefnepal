@@ -82,5 +82,8 @@ return [
         cardly_approve_request($b['id'], '2027-01-05 00:00:00');
         $n = cardly_billing_numbers('2027-01-15 00:00:00');
         assert_same([2, 279800, 0], [$n['activePro'], $n['revenueByMonth']['2027-01'], $n['pendingRequests']]); },
+    'activated when shared within 7 days' => fn() => assert_same([true, false], [
+        cardly_is_activated(['firstPublishedAt' => '2027-01-01T10:00:00+00:00'], ['2027-01-06']),
+        cardly_is_activated(['firstPublishedAt' => '2027-01-01T10:00:00+00:00'], ['2027-01-09'])]),
     'upgrade is a reserved card link' => fn() => assert_same(true, in_array('upgrade', cardly_reserved(), true)),
 ];
