@@ -11,7 +11,8 @@ for (const path of ['/new', '/login', '/signup', '/contacts']) {
 
 test('landing counts only the 12 current templates', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(/One card, 12 themes/)).toBeVisible();
+  await expect(page.locator('#templates h2')).toContainText('12 designs');
+  await expect(page.locator('#templates .lp-tpl')).toHaveCount(12);
 });
 
 test('verified badge says what it means', async ({ page }) => {
