@@ -10,6 +10,7 @@ require_admin();
 require_once __DIR__ . '/includes/layout.php';
 require_once __DIR__ . '/../includes/cardly_auth.php';
 require_once __DIR__ . '/../includes/cardly_billing.php';
+require_once __DIR__ . '/../includes/analytics.php';
 
 $tabs = ['requests' => 'Requests', 'plans' => 'Plans', 'settings' => 'Payment settings', 'numbers' => 'Numbers'];
 $tab = (string) ($_GET['tab'] ?? 'requests');
@@ -248,5 +249,62 @@ if (!$billing) {
     <?php endforeach; ?>
   </tbody></table>
   <?php endif; ?>
+
+  <?php
+  // CDY-001 — Pro funnel and payment-queue health (read-only).
+  $fDays = cardly_funnel_days($_GET['days'] ?? '30');
+  $fLog = cardly_funnel_log_counts($fDays);
+  $fPay = cardly_payment_funnel($now, $fDays);
+  $fSteps = cardly_funnel_steps($fLog, $fPay);
+  $periodLabel = static fn($m): string => ((int) $m === 12) ? 'Yearly (12 months)' : ((int) $m === 1 ? 'Monthly (1 month)' : (int) $m . ' months');
+  ?>
+  <h2 class="mt-6" style="font-size:18px" id="funnel">Pro funnel</h2>
+  <nav class="cx-tabs" aria-label="Funnel window">
+    <?php foreach ([7, 30] as $d): ?>
+    <a href="?tab=numbers&amp;days=<?= $d ?>#funnel" class="<?= $fDays === $d ? 'is-on' : '' ?>">Last <?= $d ?> days</a>
+    <?php endforeach; ?>
+  </nav>
+  <p class="muted" style="font-size:13px">Last <?= (int) $fDays ?> days including today (UTC). Steps marked “approximate” come from the anonymous page logs (no user id; the upsell beacon is not signed in), so they are totals per window, not people followed through the steps. Requests and approvals are requests submitted in the window, with their status today.</p>
+  <table class="cx-table"><thead><tr><th>Step</th><th>Count</th><th>From the step before</th></tr></thead><tbody>
+    <?php foreach ($fSteps as $st): ?>
+    <tr><td><?= e($st['label']) ?><?= $st['approximate'] ? ' <span class="muted">(approximate)</span>' : '' ?></td><td><?= (int) $st['count'] ?></td><td><?= e($st['rate'] === '' ? '' : $st['rate']) ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table>
+
+  <h3 class="mt-4" style="font-size:15px">Upsell sheets by feature <span class="muted">(approximate)</span></h3>
+  <?php if (!$fLog['upsell']): ?><p class="muted">None in this window.</p><?php else: ?>
+  <table class="cx-table"><thead><tr><th>Feature</th><th>Sheets shown</th></tr></thead><tbody>
+    <?php foreach ($fLog['upsell'] as $feat => $c): ?>
+    <tr><td><?= e((string) $feat) ?></td><td><?= (int) $c ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table>
+  <?php endif; ?>
+
+  <h3 class="mt-4" style="font-size:15px">Payment requests</h3>
+  <div>
+    <span class="cx-stat"><b><?= (int) $fPay['byStatus']['approved'] ?></b>Approved</span>
+    <span class="cx-stat"><b><?= (int) $fPay['byStatus']['rejected'] ?></b>Rejected</span>
+    <span class="cx-stat"><b><?= (int) $fPay['byStatus']['pending'] ?></b>Pending</span>
+    <span class="cx-stat"><b><?= (int) $fPay['duplicates'] ?></b>Duplicate-flagged</span>
+  </div>
+  <?php if (!$fPay['requests']): ?><p class="muted">No requests in this window.</p><?php else: ?>
+  <table class="cx-table"><thead><tr><th>By method</th><th>Requests</th></tr></thead><tbody>
+    <?php foreach ($fPay['byMethod'] as $m => $c): ?>
+    <tr><td><?= e($methods[$m] ?? (string) $m) ?></td><td><?= (int) $c ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table>
+  <table class="cx-table mt-4"><thead><tr><th>By period</th><th>Requests</th></tr></thead><tbody>
+    <?php foreach ($fPay['byPeriod'] as $m => $c): ?>
+    <tr><td><?= e($periodLabel($m)) ?></td><td><?= (int) $c ?></td></tr>
+    <?php endforeach; ?>
+  </tbody></table>
+  <?php endif; ?>
+
+  <h3 class="mt-4" style="font-size:15px">Payment queue health</h3>
+  <div>
+    <span class="cx-stat"><b><?= e(cardly_funnel_hours($fPay['reviewHoursMedian'])) ?></b>Median request → review (<?= (int) $fPay['reviewed'] ?> reviewed)</span>
+    <span class="cx-stat"><b><?= e(cardly_funnel_hours($fPay['reviewHoursMax'])) ?></b>Longest request → review</span>
+    <span class="cx-stat"><b class="<?= ($fPay['oldestPendingHours'] ?? 0) >= 24 ? 'cx-warn' : '' ?>"><?= e(cardly_funnel_hours($fPay['oldestPendingHours'])) ?></b>Oldest pending request (all time)</span>
+  </div>
 <?php endif;
 admin_foot();

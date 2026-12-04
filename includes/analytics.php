@@ -133,6 +133,60 @@ function analytics_summary(int $days = 30): array
     ];
 }
 
+/**
+ * Cardly Pro funnel counts from the daily logs, for the last $days calendar
+ * days (UTC, today included), read-only.
+ *  - upsell:        sheets shown, by feature ("upsell:<feature>" events, any host —
+ *                   the sheet's beacon may post to the apps host)
+ *  - upgradeViews:  pageviews of /upgrade on the Cardly host (no event field)
+ *  - requestEvents: "request:<months>" events, by period
+ * These lines carry no user id and the upsell beacon is unauthenticated, so the
+ * figures are approximate aggregates, not a per-user cohort.
+ * $dir and $nowUtc are for tests.
+ * @return array{upsell:array<string,int>,upsellTotal:int,upgradeViews:int,requestEvents:array<string,int>}
+ */
+function cardly_funnel_log_counts(int $days, ?string $dir = null, ?string $nowUtc = null): array
+{
+    $dir = $dir ?? analytics_dir();
+    $now = $nowUtc !== null ? (int) strtotime($nowUtc . ' UTC') : time();
+    $cardlyHost = strtolower(defined('CARDLY_DOMAIN') ? CARDLY_DOMAIN : 'cardly.briefnepal.com');
+    $out = ['upsell' => [], 'upsellTotal' => 0, 'upgradeViews' => 0, 'requestEvents' => []];
+    for ($i = $days - 1; $i >= 0; $i--) {
+        $f = $dir . '/' . gmdate('Y-m-d', $now - $i * 86400) . '.log';
+        if (!is_file($f)) {
+            continue;
+        }
+        foreach (file($f, FILE_IGNORE_NEW_LINES) ?: [] as $ln) {
+            $p = explode("\t", $ln);
+            if (count($p) < 3) {
+                continue;
+            }
+            $host = strtolower($p[1]);
+            $path = strtok($p[2], '?') ?: '';
+            $ev = $p[3] ?? '';
+            if ($ev === '') {
+                if ($path === '/upgrade' && $host === $cardlyHost) {
+                    $out['upgradeViews']++;
+                }
+            } elseif (str_starts_with($ev, 'upsell:')) {
+                $feature = substr($ev, 7);
+                if ($feature !== '') {
+                    $out['upsell'][$feature] = ($out['upsell'][$feature] ?? 0) + 1;
+                    $out['upsellTotal']++;
+                }
+            } elseif (str_starts_with($ev, 'request:')) {
+                $months = substr($ev, 8);
+                if ($months !== '') {
+                    $out['requestEvents'][$months] = ($out['requestEvents'][$months] ?? 0) + 1;
+                }
+            }
+        }
+    }
+    ksort($out['upsell']);
+    ksort($out['requestEvents'], SORT_NUMERIC);
+    return $out;
+}
+
 /* =========================================================================
  * Cardly 2.0 — Structured, Privacy-First Card Analytics
  * Distinguishes attempted vs confirmed actions; never logs PII.
