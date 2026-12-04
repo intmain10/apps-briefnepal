@@ -26,6 +26,8 @@ if (is_file(__DIR__ . '/config.local.php')) {
  * ---------------------------------------------------------------------- */
 define('OMNITOOLS_VERSION', '2.1.2');
 define('CARDLY_VERSION', '2.1.2');
+// Cards created before this moment are grandfathered (keep every Pro feature they had).
+define('CARDLY_PLANS_LAUNCH', '2026-12-04T00:00:00+00:00');
 
 // Toggle to false on production to hide detailed PHP errors.
 if (!defined('DEBUG_MODE')) define('DEBUG_MODE', false);
