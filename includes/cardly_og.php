@@ -26,7 +26,7 @@ const CARDLY_OG_H = 630;
  * regenerates on next view) and yields a new og:image URL so social crawlers
  * re-fetch instead of serving their cached copy.
  */
-const CARDLY_OG_VERSION = 4;
+const CARDLY_OG_VERSION = 5;
 
 /** Absolute path to the cached share image for a card (versioned). */
 function cardly_og_path(string $slug): string
@@ -356,6 +356,23 @@ function cardly_og_social(\GdImage $im, string $net, int $cx, int $cy, int $s, i
 }
 
 /**
+ * What a visitor can do on this card, as short chip labels for the share image.
+ * Only lists features the card really has; "Save contact" always comes first.
+ */
+function cardly_og_features(array $card): array
+{
+    $c = (array) ($card['contact'] ?? []);
+    $f = ['Save contact'];
+    if (!empty($c['phone']))    $f[] = 'Call';
+    if (!empty($c['whatsapp'])) $f[] = 'WhatsApp';
+    if (!empty($c['email']))    $f[] = 'Email';
+    if (!empty($c['website']))  $f[] = 'Website';
+    if (!empty($card['portfolio']) || !empty($card['gallery'])) $f[] = 'Portfolio';
+    if (!empty($card['links']))  $f[] = 'Links';
+    return array_slice($f, 0, 5);
+}
+
+/**
  * Render the 1200×630 share image for a card and write it to $dest as JPEG.
  * Returns true on success.
  */
@@ -411,7 +428,7 @@ function cardly_og_render(string $slug, array $card, string $dest): bool
 
     // ---- Top row: wordmark + tagline ----
     cardly_og_tracked($im, 27, 64, 100, $white, $fBold, 'CARDLY', 10);
-    $topTag = 'DIGITAL IDENTITY · SIMPLIFIED';
+    $topTag = 'INTERACTIVE 3D CARD';
     $ttw = cardly_og_tracked_w(15, $fMed, $topTag, 3.5);
     cardly_og_tracked($im, 15, $W - 64 - $ttw, 96, imagecolorallocatealpha($im, 210, 213, 224, 40), $fMed, $topTag, 3.5);
 
@@ -523,7 +540,7 @@ function cardly_og_render(string $slug, array $card, string $dest): bool
 
     // One compact row: social icons (right) + skill chips (left) — sharing a
     // row keeps everything above the bottom banner in the short 630px canvas.
-    $rowY = min($cur + 28, $H - 92);   // vertical centre of the row
+    $rowY = min($cur + 28, $H - 128);   // vertical centre of the row
 
     // Socials right-aligned (drawn first so chips know where to stop).
     $socialOrder = ['instagram', 'youtube', 'linkedin', 'x', 'facebook', 'github', 'spotify'];
@@ -566,10 +583,29 @@ function cardly_og_render(string $slug, array $card, string $dest): bool
     }
 
     // ---- Bottom row: tagline (left) + card URL (right) ----
-    cardly_og_tracked($im, 14, 64, $H - 40, $acTextCol, $fBold, 'ONE CARD · ENDLESS CONNECTIONS', 3);
-    $link = (string) preg_replace('~^https?://~', '', rtrim(cardly_link($slug), '/'));
-    $lw = cardly_og_text_w(17, $fMed, $link);
-    imagettftext($im, 17, 0, $W - 64 - $lw, $H - 40, $faint, $fMed, $link);
+    // Play-style call to action: makes the preview read as something to tap.
+    $cta = 'Tap to open interactive card';
+    $pillH = 46; $px1 = 56; $py1 = $H - 86;
+    $pillW = 14 + 32 + 12 + cardly_og_text_w(17, $fBold, $cta) + 22;
+    cardly_og_round_rect($im, $px1, $py1, $px1 + $pillW, $py1 + $pillH, (int) ($pillH / 2), imagecolorallocate($im, $a1[0], $a1[1], $a1[2]));
+    $pcx2 = $px1 + 14 + 16; $pcy2 = $py1 + (int) ($pillH / 2);
+    imagefilledellipse($im, $pcx2, $pcy2, 32, 32, $white);
+    imagefilledpolygon($im, [$pcx2 - 5, $pcy2 - 8, $pcx2 - 5, $pcy2 + 8, $pcx2 + 8, $pcy2], imagecolorallocate($im, $a1[0], $a1[1], $a1[2]));
+    $bbc = imagettfbbox(17, 0, $fBold, $cta);
+    imagettftext($im, 17, 0, $pcx2 + 16 + 12, (int) ($pcy2 - ($bbc[7] + $bbc[1]) / 2), $white, $fBold, $cta);
+    // Feature chips beside the button: what a visitor can do on this card.
+    $fx = $px1 + $pillW + 14; $fH = 38; $fy = $pcy2 - (int) ($fH / 2);
+    foreach (cardly_og_features($card) as $feat) {
+        $fw = 18 + 12 + cardly_og_text_w(16, $fMed, $feat) + 16;
+        if ($fx + $fw > $W - 60) {
+            break;
+        }
+        cardly_og_round_rect($im, $fx, $fy, $fx + $fw, $fy + $fH, (int) ($fH / 2), imagecolorallocatealpha($im, 255, 255, 255, 106));
+        imagefilledellipse($im, $fx + 16, $pcy2, 8, 8, $acTextCol);
+        $bbf = imagettfbbox(16, 0, $fMed, $feat);
+        imagettftext($im, 16, 0, $fx + 28, (int) ($pcy2 - ($bbf[7] + $bbf[1]) / 2), $white, $fMed, $feat);
+        $fx += $fw + 10;
+    }
 
     // ---- Write JPEG ----
     $dir = dirname($dest);
