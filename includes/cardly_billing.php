@@ -458,6 +458,128 @@ function cardly_billing_numbers(string $nowUtc): array
     return $out;
 }
 
+/* ------------------------------------------------------- funnel (CDY-001) */
+
+/** Numbers-tab window: 7 or 30 days; anything else is 30. */
+function cardly_funnel_days(mixed $raw): int
+{
+    return ((string) $raw === '7') ? 7 : 30;
+}
+
+/** Median of a list of numbers, or null for an empty list. */
+function cardly_median(array $nums): ?float
+{
+    if (!$nums) {
+        return null;
+    }
+    sort($nums);
+    $n = count($nums);
+    $mid = intdiv($n, 2);
+    return (float) ($n % 2 ? $nums[$mid] : ($nums[$mid - 1] + $nums[$mid]) / 2);
+}
+
+/**
+ * Payment requests submitted in the last $days calendar days (UTC, today
+ * included — the same window as the log counts), plus queue health. Read-only.
+ * Statuses are the requests' current status. Review times use reviewed
+ * requests only (approved or rejected). The oldest pending request is
+ * queue-wide, whatever the window.
+ */
+function cardly_payment_funnel(string $nowUtc, int $days): array
+{
+    $out = [
+        'requests' => 0, 'byMethod' => [], 'byPeriod' => [],
+        'byStatus' => ['approved' => 0, 'rejected' => 0, 'pending' => 0],
+        'duplicates' => 0, 'reviewed' => 0,
+        'reviewHoursMedian' => null, 'reviewHoursMax' => null,
+        'oldestPendingHours' => null, 'oldestPendingAt' => null,
+    ];
+    if (!cardly_billing_pdo()) {
+        return $out;
+    }
+    $now = (int) strtotime($nowUtc . ' UTC');
+    $since = gmdate('Y-m-d 00:00:00', $now - ($days - 1) * 86400);
+    $hours = [];
+    foreach (cardly_billing_rows(
+        'SELECT method, period_months, status, duplicate_of, created_at, reviewed_at FROM cardly_payment_requests WHERE created_at >= ? AND created_at <= ?',
+        [$since, $nowUtc]
+    ) as $r) {
+        $out['requests']++;
+        $m = (string) $r['method'];
+        $out['byMethod'][$m] = ($out['byMethod'][$m] ?? 0) + 1;
+        $p = (string) $r['period_months'];
+        $out['byPeriod'][$p] = ($out['byPeriod'][$p] ?? 0) + 1;
+        $s = (string) $r['status'];
+        $out['byStatus'][$s] = ($out['byStatus'][$s] ?? 0) + 1;
+        if ($r['duplicate_of'] !== null && $r['duplicate_of'] !== '') {
+            $out['duplicates']++;
+        }
+        if ($s !== 'pending' && !empty($r['reviewed_at'])) {
+            $hours[] = max(0, strtotime($r['reviewed_at'] . ' UTC') - strtotime($r['created_at'] . ' UTC')) / 3600;
+        }
+    }
+    ksort($out['byMethod']);
+    ksort($out['byPeriod'], SORT_NUMERIC);
+    $out['reviewed'] = count($hours);
+    if ($hours) {
+        $out['reviewHoursMedian'] = round((float) cardly_median($hours), 1);
+        $out['reviewHoursMax'] = round((float) max($hours), 1);
+    }
+    $oldest = cardly_billing_row("SELECT MIN(created_at) AS t FROM cardly_payment_requests WHERE status = 'pending'");
+    if ($oldest && !empty($oldest['t'])) {
+        $out['oldestPendingAt'] = (string) $oldest['t'];
+        $out['oldestPendingHours'] = round(max(0, $now - strtotime($oldest['t'] . ' UTC')) / 3600, 1);
+    }
+    return $out;
+}
+
+/** Step-to-step conversion, e.g. "33.3%"; "—" when the step before is 0. */
+function cardly_funnel_rate(int $num, int $den): string
+{
+    if ($den <= 0) {
+        return '—';
+    }
+    return rtrim(rtrim(number_format($num / $den * 100, 1, '.', ''), '0'), '.') . '%';
+}
+
+/** Hours as "7.5 h"; adds days from 48 h; "—" for none. */
+function cardly_funnel_hours(?float $h): string
+{
+    if ($h === null) {
+        return '—';
+    }
+    $txt = rtrim(rtrim(number_format($h, 1, '.', ''), '0'), '.') . ' h';
+    if ($h >= 48) {
+        $d = round($h / 24, 1);
+        $txt .= ' (' . rtrim(rtrim(number_format($d, 1, '.', ''), '0'), '.') . ' days)';
+    }
+    return $txt;
+}
+
+/**
+ * The funnel table: sheets shown → /upgrade views → requests → approved.
+ * The first two steps come from unauthenticated, user-less logs: approximate.
+ */
+function cardly_funnel_steps(array $log, array $pay): array
+{
+    $counts = [
+        ['Upsell sheets shown', (int) $log['upsellTotal'], true],
+        ['/upgrade page views', (int) $log['upgradeViews'], true],
+        ['Payment requests', (int) $pay['requests'], false],
+        ['Approved', (int) ($pay['byStatus']['approved'] ?? 0), false],
+    ];
+    $steps = [];
+    foreach ($counts as $i => [$label, $n, $approx]) {
+        $steps[] = [
+            'label' => $label,
+            'count' => $n,
+            'rate' => $i === 0 ? '' : cardly_funnel_rate($n, $counts[$i - 1][1]),
+            'approximate' => $approx,
+        ];
+    }
+    return $steps;
+}
+
 /* ------------------------------------------------------------------- emails */
 
 function cardly_mail_plan_approved(array $user, array $sub): bool
