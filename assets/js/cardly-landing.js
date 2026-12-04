@@ -103,6 +103,17 @@ function reveals() {
     animate(el, { opacity: [0, 1], y: [32, 0], scale: [0.97, 1] }, { duration: 0.7, delay: col * 0.09, ease: EASE });
   }, { margin: '0px 0px -8% 0px' });
 
+  // Real proof: numbers, then the people, in reading order.
+  inView('.lp-stats', (list) => {
+    animate(Array.from(list.children), { opacity: [0, 1], y: [16, 0] }, { duration: 0.55, delay: stagger(0.1), ease: EASE });
+  }, { margin: '0px 0px -10% 0px' });
+  inView('.lp-people', (list) => {
+    animate(Array.from(list.children), { opacity: [0, 1], y: [18, 0] }, { duration: 0.5, delay: stagger(0.05), ease: EASE });
+  }, { margin: '0px 0px -10% 0px' });
+  inView('.lp-quote', (el) => {
+    animate(el, { opacity: [0, 1], y: [20, 0] }, { duration: 0.6, ease: EASE });
+  }, { margin: '0px 0px -10% 0px' });
+
   // Steps are a sequence, so their rules draw one after another.
   inView('.lp-steps', (list) => {
     const items = list.querySelectorAll('li');
