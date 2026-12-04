@@ -19,3 +19,6 @@ config.local.php
 
 # Local agent state
 .claude/
+
+# Brainstorm mockups (local only)
+.superpowers/
