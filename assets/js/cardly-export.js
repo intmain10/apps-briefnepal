@@ -1356,7 +1356,18 @@
     const profile = CD.normalizeProfile(rawCard, opts.cardUrl);
     const U = window.OmniUtil || { toast(m) { alert(m); }, copy(t) { navigator.clipboard && navigator.clipboard.writeText(t); } };
 
+    // Plan limits (null = everything unlocked, e.g. visitors on the public page).
+    const ENT = opts.entitlements || null;
+    const dimOk = id => !ENT || ENT.dimensions === 'all' || (Array.isArray(ENT.dimensions) && ENT.dimensions.includes(id));
+    const fmtOk = k => !ENT || !Array.isArray(ENT.formats) || ENT.formats.includes(k);
+    const lockBadge = () => (window.CardlyUpsell ? ' ' + window.CardlyUpsell.lockBadge() : ' 🔒');
+    const showLocked = () => {
+      if (typeof opts.onLocked === 'function') opts.onLocked('export');
+      else if (window.CardlyUpsell) window.CardlyUpsell.open('export');
+    };
+
     let activeDim = CD.DIMENSIONS[opts.dimension] ? opts.dimension : layout.defaultDimension;
+    if (!dimOk(activeDim)) activeDim = 'mobile_9_16';
     let activeFormat = 'png';
     let activeSide = 'both';
     let customWidth = 1200;
@@ -1433,8 +1444,8 @@
             <label class="c2-label">1. Select Export Dimension</label>
             <div class="c2-dim-grid">
               ${dimChoices.map(d => `
-                <button type="button" class="c2-dim-opt ${d.id === activeDim ? 'is-active' : ''}" data-pick-dim="${d.id}">
-                  <b>${escXml(d.short)}</b>
+                <button type="button" class="c2-dim-opt ${d.id === activeDim ? 'is-active' : ''}${dimOk(d.id) ? '' : ' is-locked'}" data-pick-dim="${d.id}">
+                  <b>${escXml(d.short)}${dimOk(d.id) ? '' : lockBadge()}</b>
                   <span>${escXml(d.sub)}</span>
                 </button>`).join('')}
             </div>
@@ -1465,8 +1476,8 @@
                 ['pdf',  'PDF',  '300 DPI Print'],
                 ['svg',  'SVG',  'Crisp Vector'],
               ].map(([k, lbl, sub]) => `
-                <button type="button" class="c2-fmt-opt ${activeFormat === k ? 'is-active' : ''}" data-pick-fmt="${k}">
-                  <b>${lbl}</b><small>${sub}</small>
+                <button type="button" class="c2-fmt-opt ${activeFormat === k ? 'is-active' : ''}${fmtOk(k) ? '' : ' is-locked'}" data-pick-fmt="${k}">
+                  <b>${lbl}${fmtOk(k) ? '' : lockBadge()}</b><small>${sub}</small>
                 </button>`).join('')}
             </div>
           </div>
@@ -1492,6 +1503,7 @@
 
       modal.querySelector('[data-close]').addEventListener('click', close);
       modal.querySelectorAll('[data-pick-dim]').forEach(b => b.addEventListener('click', () => {
+        if (!dimOk(b.getAttribute('data-pick-dim'))) { showLocked(); return; }
         activeDim = b.getAttribute('data-pick-dim');
         renderModalBody();
       }));
@@ -1500,6 +1512,7 @@
         renderModalBody();
       }));
       modal.querySelectorAll('[data-pick-fmt]').forEach(b => b.addEventListener('click', () => {
+        if (!fmtOk(b.getAttribute('data-pick-fmt'))) { showLocked(); return; }
         activeFormat = b.getAttribute('data-pick-fmt');
         renderModalBody();
       }));
