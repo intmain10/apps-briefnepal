@@ -11,10 +11,17 @@ exports.test = base.test.extend({
   context: async ({ context }, use) => {
     await context.route(PROD, async (route) => {
       const url = route.request().url().replace(PROD, LOCAL);
-      const response = await route.fetch({ url, maxRedirects: 0 });
-      await route.fulfill({ response });
+      try {
+        const response = await route.fetch({ url, maxRedirects: 0 });
+        await route.fulfill({ response });
+      } catch (e) {
+        // The page navigated away or the test ended while this request was in
+        // flight. Nothing is waiting for it any more, so drop it quietly.
+        await route.abort().catch(() => {});
+      }
     });
     await use(context);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
   },
 });
 exports.expect = base.expect;
