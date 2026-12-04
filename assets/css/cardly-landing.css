@@ -20,28 +20,45 @@ body.is-cardly .lp-btn-lg { font-size: 17px; padding: 14px 26px; min-height: 52p
 .lp-hero__note { margin: 18px 0 0; font-size: 14.5px; color: var(--text-2); }
 body.is-cardly .lp-hero__acct { margin-top: 6px; font-size: 14.5px; }
 
-/* The stage: a real card, and a phone that scans it and saves the contact. */
-.lp-stage { position: relative; padding: 0 0 150px; }
-.lp-stage__card {
-  display: block; width: 76%; height: auto; border-radius: 22px;
-  transform: rotate(-3deg);
-  box-shadow: 0 40px 80px -30px rgba(15, 23, 42, .55), 0 12px 24px -12px rgba(15, 23, 42, .35);
+/* The stage: a real card in 3D, and a phone that scans it and saves the contact. */
+.lp-stage { position: relative; padding: 24px 0 96px; perspective: 1600px; }
+.lp-stage__glow {
+  position: absolute; inset: 0 8% 18% 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--trust-3, #38bdf8) 28%, transparent), transparent);
+  filter: blur(20px); opacity: .7;
 }
+.lp-stage__cardwrap { width: 70%; transform-style: preserve-3d; }
+.lp-stage__card {
+  position: relative; border-radius: 22px; transform-style: preserve-3d;
+  transform: rotateX(9deg) rotateY(-16deg) rotateZ(-2deg);
+  box-shadow: 0 50px 90px -40px rgba(15, 23, 42, .7), 0 18px 30px -18px rgba(15, 23, 42, .45);
+}
+.lp-stage__card img { display: block; width: 100%; height: auto; border-radius: 22px; }
+.lp-stage__glare {
+  position: absolute; inset: 0; border-radius: 22px; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, .28), transparent 45%);
+  mix-blend-mode: soft-light; transition: opacity .4s ease;
+}
+.lp-stage__phonewrap { position: absolute; right: 0; top: 10%; width: 196px; }
 .lp-phone {
-  position: absolute; right: 2%; bottom: 0; width: 188px; aspect-ratio: 196 / 400;
+  width: 100%; aspect-ratio: 196 / 400;
   padding: 9px; border-radius: 38px; background: #0b1220;
-  box-shadow: 0 30px 60px -20px rgba(15, 23, 42, .6), inset 0 0 0 1.5px rgba(255, 255, 255, .12);
-  transform: rotate(5deg);
+  box-shadow: 0 40px 70px -24px rgba(15, 23, 42, .65), inset 0 0 0 1.5px rgba(255, 255, 255, .14);
 }
 .lp-phone__screen { position: relative; height: 100%; border-radius: 30px; overflow: hidden; background: #111827; }
+.lp-phone__screen::before { /* dynamic island */
+  content: ""; position: absolute; z-index: 3; top: 8px; left: 50%; width: 30%; height: 16px;
+  transform: translateX(-50%); border-radius: 999px; background: #000;
+}
 /* Camera view: a close-up of the card's QR code. */
-.lp-phone__cam {
-  position: absolute; inset: 0;
-  background: url('../images/cardly-templates/tpl-executive.webp') 84% 30% / 330% auto no-repeat;
-  filter: saturate(.9) brightness(.85);
+.lp-phone__cam { position: absolute; inset: 0; overflow: hidden; background: #0b1220; }
+.lp-phone__cam::before { /* the card, zoomed so its QR code sits inside the scan frame */
+  content: ""; position: absolute; left: 50%; top: 27%; width: 330%; aspect-ratio: 840 / 525;
+  background: url('../images/cardly-templates/tpl-executive.webp') center / 100% 100% no-repeat;
+  transform: translate(-81.5%, -35%); filter: saturate(.9) brightness(.85);
 }
 .lp-phone__frame {
-  position: absolute; left: 50%; top: 30%; width: 64%; aspect-ratio: 1; transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: 27%; width: 64%; aspect-ratio: 1; margin: -32% 0 0 -32%;
   border-radius: 18px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .38);
   background:
     linear-gradient(#fff, #fff) top left / 22px 3px, linear-gradient(#fff, #fff) top left / 3px 22px,
@@ -51,41 +68,61 @@ body.is-cardly .lp-hero__acct { margin-top: 6px; font-size: 14.5px; }
   background-repeat: no-repeat;
 }
 .lp-phone__beam {
-  position: absolute; left: 22%; right: 22%; top: 16%; height: 2px; opacity: 0;
+  position: absolute; left: 22%; right: 22%; top: 13%; height: 2px; opacity: 0;
   background: #38bdf8; box-shadow: 0 0 12px 2px rgba(56, 189, 248, .8);
 }
 /* Saved-contact sheet. Its resting state is "saved", so it shows with no motion. */
 .lp-phone__sheet {
-  position: absolute; left: 0; right: 0; bottom: 0; top: 30%;
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 18px 14px 14px; border-radius: 22px 22px 0 0;
+  position: absolute; left: 0; right: 0; bottom: 0; top: 34%;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 16px 14px 14px; border-radius: 22px 22px 0 0;
   background: #fff; color: #0b1220; text-align: center;
+  box-shadow: 0 -10px 30px -10px rgba(0, 0, 0, .35);
 }
 .lp-phone__av {
-  display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%;
-  background: linear-gradient(135deg, #1e40af, #3b82f6); color: #fff; font-weight: 700; font-size: 22px;
+  display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 6px; border-radius: 50%;
+  background: linear-gradient(135deg, #1e40af, #3b82f6); color: #fff; font-weight: 700; font-size: 20px;
 }
-.lp-phone__name { font-size: 15px; line-height: 1.2; }
-.lp-phone__role { font-size: 10.5px; color: #475569; margin-bottom: 8px; }
+.lp-phone__name { font-size: 14.5px; line-height: 1.25; }
+.lp-phone__role { font-size: 10.5px; line-height: 1.35; color: #475569; margin-bottom: 6px; }
 .lp-phone__row {
-  align-self: stretch; display: flex; flex-direction: column; text-align: left; gap: 1px;
-  padding: 6px 2px; border-top: 1px solid #e2e8f0; font-size: 10.5px; color: #0b1220;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  align-self: stretch; display: flex; flex-direction: column; text-align: left; gap: 2px;
+  padding: 6px 2px; border-top: 1px solid #e2e8f0; font-size: 10.5px; line-height: 1.35; color: #0b1220;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .lp-phone__row i { font-style: normal; font-size: 9.5px; color: #64748b; }
 .lp-phone__saved {
-  margin-top: auto; align-self: stretch; padding: 8px; border-radius: 12px;
-  background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700;
+  margin-top: auto; align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 8px; border-radius: 12px; background: #dcfce7; color: #166534; font-size: 11.5px; font-weight: 700;
 }
-.lp-phone__saved::before { content: "✓ "; }
+.lp-phone__saved svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.lp-phone__saved path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
-/* One orchestrated sequence on load: scan, then the contact slides in. */
-@keyframes lp-beam { 0% { opacity: 0; top: 16%; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; top: 44%; } }
+/* Without the motion script, a simple CSS version of the same sequence runs. */
+@keyframes lp-beam { 0% { opacity: 0; top: 13%; } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; top: 41%; } }
 @keyframes lp-sheet { from { transform: translateY(105%); } to { transform: none; } }
-@keyframes lp-pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
-.lp-phone__beam { animation: lp-beam 1.3s ease-in-out .7s 1 both; }
-.lp-phone__sheet { animation: lp-sheet .55s cubic-bezier(.22, 1, .36, 1) 2.1s 1 both; }
-.lp-phone__saved { animation: lp-pop .35s cubic-bezier(.22, 1, .36, 1) 2.6s 1 both; }
+html:not(.lp-motion) .lp-phone__beam { animation: lp-beam 1.3s ease-in-out .7s 1 both; }
+html:not(.lp-motion) .lp-phone__sheet { animation: lp-sheet .55s cubic-bezier(.22, 1, .36, 1) 2.1s 1 both; }
+
+/* With the motion script, pieces start hidden and are animated in by it. */
+.lp-motion .lp-stage__card,
+.lp-motion .lp-phone,
+.lp-motion .lp-phone__av,
+.lp-motion .lp-phone__name,
+.lp-motion .lp-phone__role,
+.lp-motion .lp-phone__row,
+.lp-motion .lp-phone__saved,
+.lp-motion .lp-head,
+.lp-motion .lp-tpl,
+.lp-motion .lp-steps li,
+.lp-motion .lp-features > div,
+.lp-motion .lp-plan,
+.lp-motion .lp-close__inner { opacity: 0; }
+.lp-motion .lp-phone__sheet { transform: translateY(105%); }
+.lp-motion .lp-phone__saved path { stroke-dashoffset: 1; }
+.lp-motion .lp-steps__rule { transform: scaleX(0); }
+.lp-motion-on .lp-tpl img { transition: box-shadow .3s; }
+.lp-motion-on .lp-tpl:hover img { transform: none; }
 
 /* Real social proof. */
 .lp-proof {
@@ -109,7 +146,7 @@ body.is-cardly .lp-close h2 {
 
 /* Templates: real cards, an even 3 × 4 grid. */
 .lp-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 28px; }
-.lp-tpl { display: block; text-decoration: none; color: var(--text); }
+.lp-tpl { display: block; text-decoration: none; color: var(--text); perspective: 900px; }
 .lp-tpl img {
   display: block; width: 100%; height: auto; border-radius: 14px;
   box-shadow: 0 18px 36px -22px rgba(15, 23, 42, .5);
@@ -128,7 +165,8 @@ body.is-cardly .lp-close h2 {
 
 /* Steps: a real sequence, so numbered. */
 .lp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
-.lp-steps li { border-top: 2px solid var(--text); padding-top: 18px; }
+.lp-steps li { position: relative; padding-top: 20px; }
+.lp-steps__rule { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--text); transform-origin: left center; }
 .lp-steps__n { font-family: var(--lp-display); font-weight: 600; font-size: 40px; line-height: 1; color: var(--text); }
 .lp-steps h3 { margin: 14px 0 6px; font-size: 20px; }
 .lp-steps p { margin: 0; color: var(--text-2); line-height: 1.6; font-size: 16px; }
@@ -174,9 +212,11 @@ body.is-cardly .lp-close h2 { max-width: 22ch; text-wrap: balance; }
 }
 @media (max-width: 640px) {
   body.is-cardly .cardly-hero.lp-hero { padding-top: 36px; }
-  .lp-stage { padding: 0 0 120px; }
-  .lp-stage__card { width: 82%; }
-  .lp-phone { width: 140px; border-radius: 28px; padding: 7px; }
+  .lp-stage { padding: 8px 0 40px; }
+  .lp-stage__cardwrap { width: 78%; }
+  .lp-stage__phonewrap { width: 132px; top: 18%; }
+  .lp-phone { border-radius: 28px; padding: 7px; }
+  .lp-phone__screen::before { height: 11px; top: 6px; }
   .lp-phone__screen { border-radius: 22px; }
   .lp-phone__sheet { padding: 12px 10px 10px; gap: 2px; }
   .lp-phone__av { width: 36px; height: 36px; font-size: 16px; margin-bottom: 2px; }

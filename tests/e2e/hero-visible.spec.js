@@ -6,7 +6,8 @@ test('landing headline and CTA are visible with animations frozen at frame 0', a
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/');
   const result = await page.evaluate(() => {
-    document.getAnimations().forEach((a) => { a.pause(); a.currentTime = 0; });
+    // Scroll-linked animations run on scroll progress, not time, so they can't be set to time 0.
+    document.getAnimations().forEach((a) => { if (a.timeline instanceof ScrollTimeline || a.timeline instanceof ViewTimeline) return; a.pause(); a.currentTime = 0; });
     const h1 = document.querySelector('.cardly-hero h1');
     const opacities = [];
     for (let el = h1; el && el !== document.body; el = el.parentElement) opacities.push(Number(getComputedStyle(el).opacity));
@@ -31,4 +32,16 @@ test('hero demo ends saved, and every design preview loads', async ({ page }) =>
     await img.scrollIntoViewIfNeeded();
     await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
   }
+});
+
+// If the animation library can't load (offline, blocked CDN), nothing may stay
+// hidden: the bootstrap gives up after 2.5 s and shows the static page.
+test('landing content is visible when the motion library fails to load', async ({ page }) => {
+  await page.route(/cdn\.jsdelivr\.net/, (route) => route.abort());
+  await page.goto('/');
+  await page.waitForTimeout(3000);
+  const hidden = await page.evaluate(() => [...document.querySelectorAll(
+    '.lp-stage__card, .lp-phone, .lp-phone__saved, .lp-head, .lp-tpl, .lp-steps li, .lp-features > div, .lp-plan, .lp-close__inner'
+  )].filter((el) => Number(getComputedStyle(el).opacity) < 0.99).length);
+  expect(hidden).toBe(0);
 });
