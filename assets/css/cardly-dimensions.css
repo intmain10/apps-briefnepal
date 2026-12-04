@@ -157,8 +157,8 @@ body.is-cardly:not(.cardly-page) .cd-switcher__btn:hover { color: var(--text); b
     height: auto;
   }
   .cd-frame--dual_16_10 {
-    aspect-ratio: 16 / 11;
-    min-height: 290px;
+    aspect-ratio: 4 / 5;
+    min-height: 0;
   }
 }
 
@@ -1449,21 +1449,41 @@ a.cd-contact-pill:hover {
   --cd-qr-size: clamp(68px, 13.5cqw, 104px);
 }
 .cd-3d-scene {
+  --cd-flip-deg: 0deg;
+  --cd-drag-deg: 0deg;
+  --cd-tilt-x: 0deg;
+  --cd-tilt-y: 0deg;
   perspective: 1500px;
   width: 100%;
   height: 100%;
   position: relative;
   touch-action: pan-y;
+  cursor: grab;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
 }
+.cd-3d-scene.is-flipped { --cd-flip-deg: 180deg; }
+.cd-3d-scene.is-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+.cd-3d-scene:focus-visible { outline: 3px solid var(--cd-a1, #7c5cff); outline-offset: 4px; border-radius: 22px; }
 .cd-3d-rig {
   position: relative;
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 0.65s var(--cd-prim-ease);
+  transform: rotateX(var(--cd-tilt-x)) rotateY(calc(var(--cd-flip-deg) + var(--cd-drag-deg) + var(--cd-tilt-y)));
+  /* settles like a real card: quick start, soft landing with a hint of overshoot */
+  transition: transform 0.7s cubic-bezier(0.22, 1.15, 0.36, 1);
   will-change: transform;
 }
-.cd-3d-scene.is-flipped .cd-3d-rig { transform: rotateY(180deg); }
+.cd-3d-scene.is-tilting:not(.is-turning) .cd-3d-rig { transition: transform 0.14s linear; }
+.cd-3d-scene.is-dragging .cd-3d-rig { transition: none; }
+.cd-3d-scene.is-peek:not(.is-flipped) .cd-3d-rig { animation: cd-peek 1.6s cubic-bezier(0.36, 0, 0.2, 1) both; }
+@keyframes cd-peek {
+  0%   { transform: rotateY(0deg); }
+  38%  { transform: rotateY(-32deg); }
+  62%  { transform: rotateY(6deg); }
+  100% { transform: rotateY(0deg); }
+}
 .cd-3d-face {
   position: absolute;
   inset: 0;
@@ -1474,9 +1494,25 @@ a.cd-contact-pill:hover {
 }
 .cd-3d-face--back { transform: rotateY(180deg); }
 
+/* Light sheen that follows the pointer while tilting or dragging */
+.cd-3d-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--cd-sheen-x, 50%) var(--cd-sheen-y, 0%), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 58%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.cd-3d-scene.is-tilting .cd-3d-sheen,
+.cd-3d-scene.is-dragging .cd-3d-sheen,
+.cd-3d-scene.is-peek .cd-3d-sheen { opacity: 1; }
+
 @media (prefers-reduced-motion: reduce) {
-  .cd-3d-rig { transform: none !important; transform-style: flat; transition: none !important; }
+  .cd-3d-rig { transform: none !important; transform-style: flat; transition: none !important; animation: none !important; }
   .cd-3d-face--back { transform: none; }
+  .cd-3d-sheen { display: none; }
   .cd-3d-scene:not(.is-flipped) .cd-3d-face--back { opacity: 0; visibility: hidden; pointer-events: none; }
   .cd-3d-scene.is-flipped .cd-3d-face--front { opacity: 0; visibility: hidden; pointer-events: none; }
 }
@@ -1572,35 +1608,95 @@ a.cd-contact-pill:hover {
   border: 1px solid var(--cd-border);
 }
 
-/* Visible 3D Flip Controls */
-.cd-flip-bar { display: inline-flex; align-items: center; gap: 10px; margin-top: 12px; }
-.cd-flip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
+/* Front / Back switch under the dual card */
+.cd-flip-bar { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px 14px; margin-top: 14px; }
+.cd-side-switch {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
   border-radius: 999px;
-  font-size: 13.5px;
-  font-weight: 700;
-  background: rgba(255, 255, 255, 0.13);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   -webkit-backdrop-filter: var(--cd-prim-blur-sm);
   backdrop-filter: var(--cd-prim-blur-sm);
+}
+.cd-side-switch__thumb {
+  position: absolute;
+  top: 4px; bottom: 4px; left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #7c5cff, #ff7ab6);
+  box-shadow: 0 6px 18px -6px rgba(124, 92, 255, 0.7);
+  transition: transform 0.32s cubic-bezier(0.22, 1.15, 0.36, 1);
+}
+.cd-side-switch.is-back .cd-side-switch__thumb { transform: translateX(100%); }
+.cd-side-switch__btn {
+  position: relative;
+  z-index: 1;
+  min-width: 88px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  min-height: 42px;
-  transition: background 0.16s ease, transform 0.14s ease;
+  transition: color 0.2s ease, transform 0.12s ease;
 }
-body.is-cardly:not(.cardly-page) .cd-flip-btn {
-  background: var(--surface); color: var(--text); border-color: var(--border); box-shadow: var(--shadow-sm);
+.cd-side-switch__btn[aria-pressed="true"] { color: #ffffff; }
+.cd-side-switch__btn:active { transform: scale(0.95); }
+.cd-side-switch__btn:focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+.cd-flip-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
 }
-.cd-flip-btn:hover { background: rgba(255, 255, 255, 0.22); transform: translateY(-1px); }
-body.is-cardly:not(.cardly-page) .cd-flip-btn:hover { background: var(--surface-2); }
-.cd-flip-side-pill {
-  font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.85);
+body.is-cardly:not(.cardly-page) .cd-side-switch { background: var(--surface-2); border-color: var(--border); }
+body.is-cardly:not(.cardly-page) .cd-side-switch__btn { color: var(--text-2); }
+body.is-cardly:not(.cardly-page) .cd-side-switch__btn[aria-pressed="true"] { color: #ffffff; }
+body.is-cardly:not(.cardly-page) .cd-flip-tip { color: var(--text-2); }
+.cd-sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
-body.is-cardly:not(.cardly-page) .cd-flip-side-pill { background: var(--surface-2); color: var(--text-2); }
+.cd-dual-flip-hint:active { transform: scale(0.96); }
+
+/* Dual card on narrow screens: a portrait card so both sides breathe */
+@container (max-width: 600px) {
+  .cd-card--dual_16_10 {
+    --cd-name-base: 8cqw;
+    --cd-role-base: 3.8cqw;
+    --cd-av-size: clamp(64px, 21cqw, 96px);
+    --cd-qr-size: clamp(88px, 27cqw, 124px);
+  }
+  .cd-dual-back {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  .cd-dual-back-name { font-size: clamp(18px, 6cqw, 24px); }
+  .cd-dual-back-right {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 8px;
+  }
+  .cd-dual-back-right > .cd-qr-box { grid-row: span 2; }
+  .cd-dual-back-right > .cd-url-pill { max-width: 100%; }
+}
 
 /* ---- Editor Interactive Block Positioning ---- */
 .cd-card--editable [data-cd-block] {
@@ -1869,7 +1965,7 @@ body.is-cardly:not(.cardly-page) .cd-flip-side-pill { background: var(--surface-
 .c2-inline-act:hover { opacity: 0.88; }
 
 @media (prefers-reduced-motion: reduce) {
-  .c2-modal-backdrop, .c2-save-opt, .cd-switcher__btn, .cd-flip-btn, .cd-dual-flip-hint {
+  .c2-modal-backdrop, .c2-save-opt, .cd-switcher__btn, .cd-side-switch__btn, .cd-side-switch__thumb, .cd-dual-flip-hint {
     animation: none !important; transition: none !important;
   }
 }

@@ -1031,6 +1031,7 @@
               </div>
             </div>
           </div>
+          <span class="cd-3d-sheen" aria-hidden="true"></span>
         </div>
       </div>`;
 
@@ -1060,6 +1061,7 @@
               </div>
             </div>
           </div>
+          <span class="cd-3d-sheen" aria-hidden="true"></span>
         </div>
       </div>`;
 
@@ -1156,43 +1158,60 @@
     });
 
     // 6. Dual-Sided 3D Flip Wiring
+    //    Ways to flip: Front/Back switch, the in-card buttons, keyboard, tapping an
+    //    empty part of the card, or dragging it sideways (the card follows the finger).
+    //    Mouse hover tilts the card and moves a light sheen; a first visit can play a
+    //    short "peek". Tilt, drag-rotation and peek are skipped for reduced motion.
     if (dimKey === 'dual_16_10') {
       const scene = container.querySelector('.cd-3d-scene');
-      const flipBtn = container.querySelector('[data-cd-flip-btn]');
+      const sideBtns = container.querySelectorAll('[data-cd-side]');
+      const sideSwitch = container.querySelector('.cd-side-switch');
       const sidePill = container.querySelector('[data-cd-side-pill]');
       const frontEl = scene && scene.querySelector('[data-face="front"]');
       const backEl  = scene && scene.querySelector('[data-face="back"]');
+      const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const live = !opts.editable && !opts.staticExport;
+      let angle = opts.flipped ? 180 : 0;   // cumulative, so a drag flips in the direction of the finger
+      let turningTimer = 0;
 
-      const applyFlipState = (flipped, notify) => {
+      const setFace = (el, hidden) => {
+        if (!el) return;
+        if (hidden) { el.setAttribute('aria-hidden', 'true'); el.setAttribute('inert', ''); }
+        else { el.removeAttribute('aria-hidden'); el.removeAttribute('inert'); }
+      };
+      const isFlippedNow = () => !!scene && scene.classList.contains('is-flipped');
+
+      const applyFlipState = (flipped, notify, dir) => {
         if (!scene) return;
+        const changed = flipped !== isFlippedNow();
+        if (changed) {
+          angle += 180 * (dir || (flipped ? 1 : -1));
+          scene.classList.remove('is-tilting', 'is-peek');
+          scene.classList.add('is-turning');
+          clearTimeout(turningTimer);
+          turningTimer = setTimeout(() => scene.classList.remove('is-turning'), 720);
+        }
+        scene.style.setProperty('--cd-flip-deg', angle + 'deg');
         scene.classList.toggle('is-flipped', flipped);
-        if (frontEl) {
-          if (flipped) { frontEl.setAttribute('aria-hidden', 'true'); frontEl.setAttribute('inert', ''); }
-          else { frontEl.removeAttribute('aria-hidden'); frontEl.removeAttribute('inert'); }
+        setFace(frontEl, flipped);
+        setFace(backEl, !flipped);
+        sideBtns.forEach(b => b.setAttribute('aria-pressed', String((b.getAttribute('data-cd-side') === 'back') === flipped)));
+        if (sideSwitch) sideSwitch.classList.toggle('is-back', flipped);
+        if (sidePill) sidePill.textContent = flipped ? 'Showing the back of the card' : 'Showing the front of the card';
+        if (notify && changed) {
+          if (!reduceMotion && navigator.vibrate) { try { navigator.vibrate(8); } catch (_) {} }
+          if (typeof opts.onFlip === 'function') opts.onFlip(flipped);
         }
-        if (backEl) {
-          if (!flipped) { backEl.setAttribute('aria-hidden', 'true'); backEl.setAttribute('inert', ''); }
-          else { backEl.removeAttribute('aria-hidden'); backEl.removeAttribute('inert'); }
-        }
-        if (flipBtn) {
-          flipBtn.setAttribute('aria-pressed', String(flipped));
-          const lbl = flipBtn.querySelector('span');
-          if (lbl) lbl.textContent = flipped ? 'Flip to Front' : 'Flip to Back';
-        }
-        if (sidePill) sidePill.textContent = flipped ? 'Showing: Back' : 'Showing: Front';
-        if (notify && typeof opts.onFlip === 'function') opts.onFlip(flipped);
       };
 
       applyFlipState(!!opts.flipped, false);
 
-      if (flipBtn) {
-        flipBtn.addEventListener('click', () => applyFlipState(!scene.classList.contains('is-flipped'), true));
-      }
+      sideBtns.forEach(b => b.addEventListener('click', () => applyFlipState(b.getAttribute('data-cd-side') === 'back', true)));
       container.querySelectorAll('[data-cd-inline-flip]').forEach(ib => {
         ib.addEventListener('click', e => {
           e.preventDefault();
           e.stopPropagation();
-          applyFlipState(!scene.classList.contains('is-flipped'), true);
+          applyFlipState(!isFlippedNow(), true);
         });
       });
 
@@ -1201,24 +1220,105 @@
           if (e.target !== scene) return;
           if (e.key === 'Enter' || e.key === ' ' || e.key === 'f' || e.key === 'F' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
             e.preventDefault();
-            const next = e.key === 'ArrowRight' ? true : (e.key === 'ArrowLeft' ? false : !scene.classList.contains('is-flipped'));
+            const next = e.key === 'ArrowRight' ? true : (e.key === 'ArrowLeft' ? false : !isFlippedNow());
             applyFlipState(next, true);
           }
         });
+      }
 
-        let sx = 0, sy = 0, tracking = false;
+      if (scene && live) {
+        const NO_GESTURE = 'a, button, input, textarea, select, label, [role="button"], [data-cd-gallery-src]';
+        let press = null;        // { x, y, t, id }
+        let dragging = false;
+        let lastX = 0, lastT = 0, vx = 0;
+        const width = () => scene.getBoundingClientRect().width || 1;
+        const clearTilt = () => {
+          ['--cd-tilt-x', '--cd-tilt-y', '--cd-sheen-x', '--cd-sheen-y'].forEach(k => scene.style.removeProperty(k));
+          scene.classList.remove('is-tilting');
+        };
+        const hasSelection = () => { try { return String(window.getSelection() || '').length > 0; } catch (_) { return false; } };
+
         scene.addEventListener('pointerdown', e => {
-          if (e.target.closest('a, button') || opts.editable) return;
-          sx = e.clientX; sy = e.clientY; tracking = true;
+          if (e.button !== 0 || e.target.closest(NO_GESTURE)) return;
+          scene.classList.remove('is-peek');
+          press = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId };
+          lastX = e.clientX; lastT = press.t; vx = 0; dragging = false;
         });
-        scene.addEventListener('pointerup', e => {
-          if (!tracking) return;
-          tracking = false;
-          const dx = e.clientX - sx, dy = e.clientY - sy;
-          if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35) {
-            applyFlipState(!scene.classList.contains('is-flipped'), true);
+
+        scene.addEventListener('pointermove', e => {
+          if (press && e.pointerId === press.id) {
+            const dx = e.clientX - press.x, dy = e.clientY - press.y;
+            if (!dragging) {
+              if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+                dragging = true;
+                clearTilt();
+                scene.classList.add('is-dragging');
+                try { scene.setPointerCapture(e.pointerId); } catch (_) {}
+              } else if (Math.abs(dy) > 10) {
+                press = null;      // vertical: let the page scroll
+                return;
+              }
+            }
+            if (dragging) {
+              const now = performance.now();
+              vx = (e.clientX - lastX) / Math.max(1, now - lastT);
+              lastX = e.clientX; lastT = now;
+              const deg = reduceMotion ? 0 : Math.max(-180, Math.min(180, dx / width() * 180));
+              scene.style.setProperty('--cd-drag-deg', deg.toFixed(1) + 'deg');
+              e.preventDefault();
+            }
+            return;
           }
+          if (e.pointerType !== 'mouse' || reduceMotion || scene.classList.contains('is-turning')) return;
+          const r = scene.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width - 0.5;
+          const py = (e.clientY - r.top) / r.height - 0.5;
+          scene.style.setProperty('--cd-tilt-y', (px * 10).toFixed(2) + 'deg');
+          scene.style.setProperty('--cd-tilt-x', (-py * 8).toFixed(2) + 'deg');
+          // The back face is mirrored in 3D space, so its sheen x runs the other way.
+          const sx = (px + 0.5) * 100;
+          scene.style.setProperty('--cd-sheen-x', (isFlippedNow() ? 100 - sx : sx).toFixed(1) + '%');
+          scene.style.setProperty('--cd-sheen-y', ((py + 0.5) * 100).toFixed(1) + '%');
+          scene.classList.add('is-tilting');
         });
+
+        const endPress = (e, cancelled) => {
+          if (!press || e.pointerId !== press.id) return;
+          const p = press;
+          press = null;
+          const dx = e.clientX - p.x;
+          if (dragging) {
+            dragging = false;
+            scene.classList.remove('is-dragging');
+            scene.style.removeProperty('--cd-drag-deg');
+            const flick = Math.abs(vx) > 0.6 && Math.sign(vx) === Math.sign(dx);
+            if (!cancelled && (Math.abs(dx) > width() * 0.28 || flick)) {
+              applyFlipState(!isFlippedNow(), true, dx > 0 ? 1 : -1);
+            }
+            return;
+          }
+          if (cancelled) return;
+          const moved = Math.hypot(dx, e.clientY - p.y);
+          if (moved < 8 && performance.now() - p.t < 450 && !hasSelection()) {
+            applyFlipState(!isFlippedNow(), true);
+          }
+        };
+        scene.addEventListener('pointerup', e => endPress(e, false));
+        scene.addEventListener('pointercancel', e => endPress(e, true));
+        scene.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse' && !dragging) clearTilt(); });
+
+        if (opts.peekHint && !reduceMotion && !opts.flipped) {
+          let seen = false;
+          try { seen = sessionStorage.getItem('cardly-peek-seen') === '1'; } catch (_) {}
+          if (!seen) {
+            setTimeout(() => {
+              if (!scene.isConnected || press || isFlippedNow()) return;
+              try { sessionStorage.setItem('cardly-peek-seen', '1'); } catch (_) {}
+              scene.classList.add('is-peek');
+              setTimeout(() => scene.classList.remove('is-peek'), 1700);
+            }, 900);
+          }
+        }
       }
     }
 
@@ -1296,11 +1396,13 @@
 
     const flipControls = dimKey === 'dual_16_10' ? `
       <div class="cd-flip-bar">
-        <button type="button" class="cd-flip-btn" data-cd-flip-btn aria-pressed="${opts.flipped ? 'true' : 'false'}">
-          ${ICONS.flip}
-          <span>${opts.flipped ? 'Flip to Front' : 'Flip to Back'}</span>
-        </button>
-        <span class="cd-flip-side-pill" data-cd-side-pill role="status" aria-atomic="true">${opts.flipped ? 'Showing: Back' : 'Showing: Front'}</span>
+        <div class="cd-side-switch ${opts.flipped ? 'is-back' : ''}" role="group" aria-label="Card side">
+          <span class="cd-side-switch__thumb" aria-hidden="true"></span>
+          <button type="button" class="cd-side-switch__btn" data-cd-side="front" aria-pressed="${opts.flipped ? 'false' : 'true'}">Front</button>
+          <button type="button" class="cd-side-switch__btn" data-cd-side="back" aria-pressed="${opts.flipped ? 'true' : 'false'}">Back</button>
+        </div>
+        ${(!opts.editable && !opts.staticExport) ? `<span class="cd-flip-tip" aria-hidden="true">${ICONS.flip}<span>Tap or drag the card</span></span>` : ''}
+        <span class="cd-sr-only" data-cd-side-pill role="status" aria-live="polite">${opts.flipped ? 'Showing the back of the card' : 'Showing the front of the card'}</span>
       </div>` : '';
 
     const fluidCls = (opts.fluidMobile && (dimKey === 'mobile_9_16' || dimKey === 'portrait_4_5')) ? 'cd-frame--fluid' : '';

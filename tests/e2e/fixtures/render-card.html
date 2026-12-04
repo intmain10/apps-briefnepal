@@ -35,6 +35,21 @@
     });
     return out.querySelectorAll('[data-case]').length;
   };
+
+  // Renders one dual-sided card full-width, like the public card page does.
+  window.renderDual = function (extra) {
+    const out = document.getElementById('out');
+    out.innerHTML = '<section id="dual" style="width:100%;padding:0 16px;box-sizing:border-box"></section>';
+    window.flips = [];
+    window.CardlyDimensions.render(document.getElementById('dual'), {
+      name: 'Shushant Kumar Singh', template: 'glass', designation: 'Founder', company: 'BriefNepal',
+      about: 'I build tools.', contact: { phone: '+977 9800000000', email: 'me@example.com', website: 'https://briefnepal.com' },
+      socials: {}, verified: true,
+    }, { themePreset: 'glass', globalStyle: { surfaceMode: 'dark' } }, Object.assign({
+      dimension: 'dual_16_10', fluidMobile: true, cardUrl: 'https://cardly.briefnepal.com/shushant-kumar-singh-hijw',
+      onSaveContact() {}, onFlip(f) { window.flips.push(f); },
+    }, extra || {}));
+  };
 </script>
 </body>
 </html>
