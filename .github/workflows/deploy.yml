@@ -58,6 +58,10 @@ jobs:
             **/.git*/**
             .github/**
             **/.DS_Store
+            tests/**
+            **/node_modules/**
+            docs/**
+            .superpowers/**
             README.md
             CLAUDE.md
             CARDLY_V2_IMPLEMENTATION.md

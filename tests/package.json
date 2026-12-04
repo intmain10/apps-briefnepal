@@ -1,0 +1,13 @@
+{
+  "name": "cardly-dev-tests",
+  "private": true,
+  "description": "DEV ONLY — local tests for Cardly. Never deployed.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:php": "php php/run.php",
+    "test": "php php/run.php && playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

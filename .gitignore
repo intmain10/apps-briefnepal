@@ -22,3 +22,6 @@ config.local.php
 
 # Brainstorm mockups (local only)
 .superpowers/
+tests/node_modules/
+tests/test-results/
+tests/playwright-report/
