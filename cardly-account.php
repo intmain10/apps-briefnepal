@@ -268,7 +268,7 @@ require __DIR__ . '/includes/header.php';
           <div class="cardly-dash__card">
             <div class="cardly-dash__card-body">
               <h3><?= e($c['name'] ?: $c['slug']) ?></h3>
-              <p class="muted">/cardly/<?= e($c['slug']) ?>
+              <p class="muted"><?= e(cardly_display_link($c['slug'])) ?>
                 <?php if ((int) $c['published'] !== 1): ?><span class="cardly-badge cardly-badge--warn">Draft</span>
                 <?php elseif ($c['shared']): ?><span class="cardly-badge cardly-badge--ok">Shared</span>
                 <?php else: ?><span class="cardly-badge cardly-badge--private">Private</span><?php endif; ?>
