@@ -16,3 +16,19 @@ test('landing headline and CTA are visible with animations frozen at frame 0', a
   expect(result.h1).toBe(1);
   expect(result.cta).toBe(1);
 });
+
+// The scan-to-save demo must end on "saved", and show that state outright when
+// motion is reduced. Every design preview is a real image that loads.
+test('hero demo ends saved, and every design preview loads', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const sheet = page.locator('.lp-phone__sheet');
+  await expect(sheet).toBeVisible();
+  expect(await sheet.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  const imgs = page.locator('#templates .lp-tpl img');
+  await expect(imgs).toHaveCount(12);
+  for (const img of await imgs.all()) {
+    await img.scrollIntoViewIfNeeded();
+    await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth)).toBeGreaterThan(0);
+  }
+});
