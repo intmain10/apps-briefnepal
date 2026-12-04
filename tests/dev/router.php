@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 $_SERVER['HTTP_HOST'] = 'cardly.briefnepal.com';
+$_SERVER['HTTPS'] = 'on'; // match production so absolute URLs are https (tests route them locally)
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/');
 $root = dirname(__DIR__, 2);
 

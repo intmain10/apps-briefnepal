@@ -38,6 +38,7 @@ for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path === 'EDITOR' ? editUrl : path);
       await page.waitForLoadState('networkidle');
+      if (path === 'EDITOR') await expect(page.locator('.c2-tab').first()).toBeVisible();
       const o = await overflow(page);
       expect(o.docW, `wider than viewport; widest: ${o.wide.join(', ')}`).toBeLessThanOrEqual(o.vw);
     });
