@@ -79,6 +79,7 @@
       window.CardlyDimensions.render(dimStage, BOOT.card, layout, {
         dimension: dimKey,
         flipped: dualFlipped,
+        peekHint: true,
         fluidMobile: true,
         cardUrl: url,
         onFlip(f) {
