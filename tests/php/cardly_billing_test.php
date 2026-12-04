@@ -4,6 +4,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__, 2);
 require_once $root . '/includes/cardly.php';
 require_once $root . '/includes/cardly_billing.php';
+require_once __DIR__ . '/support/billing_db.php';
 
 $pick = static fn(array $e, array $keys) => array_map(static fn($k) => $e[$k], $keys);
 
@@ -26,4 +27,35 @@ return [
         $pick(cardly_card_entitlements(cardly_entitlements(null, '2027-01-01 00:00:00'), ['createdAt' => '2020-01-01T00:00:00+00:00']),
             ['formats', 'hideBranding', 'dimensions'])),
     'prices are Rs 299 and Rs 2,499' => fn() => assert_same([29900, 249900], [cardly_prices()[1]['paisa'], cardly_prices()[12]['paisa']]),
+    'approving a request grants the paid period' => function () { billing_test_db();
+        $r = cardly_create_request(7, 1, 'esewa', 'TX1', '98', null, '2027-01-01 00:00:00');
+        $s = cardly_approve_request($r['id'], '2027-01-01 00:00:00');
+        assert_same('2027-02-01 00:00:00', $s['expires_at']); },
+    'approving twice adds one period' => function () { billing_test_db();
+        $r = cardly_create_request(7, 1, 'esewa', 'TX1', '98', null, '2027-01-01 00:00:00');
+        cardly_approve_request($r['id'], '2027-01-01 00:00:00');
+        assert_same(null, cardly_approve_request($r['id'], '2027-01-01 00:00:00')); },
+    'buying while active stacks time' => function () { billing_test_db();
+        cardly_grant(7, 1, 'a', null, '2027-01-01 00:00:00');
+        assert_same('2028-02-01 00:00:00', cardly_grant(7, 12, 'b', null, '2027-01-10 00:00:00')['expires_at']); },
+    'renewal after expiry starts from now' => function () { billing_test_db();
+        cardly_grant(7, 1, 'a', null, '2027-01-01 00:00:00');
+        assert_same('2027-04-01 00:00:00', cardly_grant(7, 1, 'b', null, '2027-03-01 00:00:00')['expires_at']); },
+    'only one pending request per user' => function () { billing_test_db();
+        cardly_create_request(7, 1, 'esewa', 'TX1', '98', null, '2027-01-01 00:00:00');
+        assert_same('pending_exists', cardly_create_request(7, 12, 'bank', 'TX2', '98', null, '2027-01-01 00:00:00')['error']); },
+    'request rejects an unknown period' => function () { billing_test_db();
+        assert_same('bad_period', cardly_create_request(7, 3, 'esewa', 'TX1', '98', null, '2027-01-01 00:00:00')['error']); },
+    'a reused transaction id is flagged' => function () { billing_test_db();
+        $a = cardly_create_request(7, 1, 'esewa', 'TX1', '98', null, '2027-01-01 00:00:00');
+        cardly_reject_request($a['id'], 'unclear', '2027-01-01 00:00:00');
+        cardly_create_request(8, 1, 'esewa', 'TX1', '98', null, '2027-01-02 00:00:00');
+        assert_same($a['id'], (int) cardly_pending_request(8)['duplicate_of']); },
+    'user entitlements come from the stored subscription' => function () { billing_test_db();
+        cardly_grant(7, 12, 'a', null, gmdate('Y-m-d H:i:s'));
+        assert_same(['pro', 'free'], [cardly_user_entitlements(['id' => 7])['plan'], cardly_user_entitlements(['id' => 8])['plan']]); },
+    'settings round-trip' => function () { billing_test_db();
+        cardly_setting_set('pay_note', 'Bank: NIC Asia'); cardly_setting_set('pay_note', 'Bank: Global IME');
+        assert_same('Bank: Global IME', cardly_setting_get('pay_note')); },
+    'upgrade is a reserved card link' => fn() => assert_same(true, in_array('upgrade', cardly_reserved(), true)),
 ];
