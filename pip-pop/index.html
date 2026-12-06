@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip Pop: Candy Bubble Shooter</title>
+<meta name="description" content="Aim, shoot and pop sweet candy bubbles across an endless candy map. A free, colourful bubble shooter for Android.">
+<meta property="og:title" content="Pip Pop: Candy Bubble Shooter">
+<meta property="og:description" content="Aim, shoot and pop sweet candy bubbles across an endless candy map.">
+<meta property="og:image" content="https://cardly.briefnepal.com/pip-pop/img/feature.jpg">
+<meta property="og:url" content="https://cardly.briefnepal.com/pip-pop">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/pip-pop/img/icon-192.png">
+<link rel="apple-touch-icon" href="/pip-pop/img/icon-192.png">
+<meta name="theme-color" content="#f2479d">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful game poster, sweet but tidy.
+   IDEA: a candy-shop window: glossy pink sunburst, bubbles floating past, the game on a phone.
+   PICTURE: the real game on a phone in the hero, with candy bubbles orbiting it.
+   COLOUR and TYPE: candy pink #f2479d to plum #5a1580, white cards, plum ink; Baloo 2 + Nunito.
+   LAYOUT: hero band, feature cards, screenshot carousel, Meet Pip, FAQ, footer. */
+:root{--pink:#f2479d;--plum:#5a1f4a;--deep:#5a1580;--ink:#2b1226;--soft:#7a5070;--card:#fff;--bg:#fff4fa;--line:#f4d6e7}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:#c2186f;text-underline-offset:3px}
+a:focus-visible,button:focus-visible{outline:3px solid #ffd84a;outline-offset:3px;border-radius:8px}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,18px)}
+.hero{position:relative;color:#fff;overflow:hidden;
+  background:repeating-conic-gradient(from 0deg at 50% 38%,rgba(255,255,255,.07) 0 6deg,transparent 6deg 12deg),
+  radial-gradient(120% 120% at 50% 30%,#ffc2e6 0%,#f2479d 40%,#9b2aa8 82%,#5a1580 100%)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;font:800 22px "Baloo 2",sans-serif;color:#fff;text-decoration:none}
+.brand img{width:44px;height:44px;border-radius:12px;box-shadow:0 4px 0 rgba(90,31,74,.35)}
+.nav ul{display:flex;gap:6px 18px;list-style:none;margin:0;padding:0;flex-wrap:wrap;font-weight:700}
+.nav a{color:#fff;text-decoration:none;opacity:.95}.nav a:hover{text-decoration:underline}
+.herogrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(20px,4vw,56px);align-items:center;padding:clamp(16px,3vw,40px) 0 clamp(48px,7vw,90px)}
+.title{font-size:clamp(52px,9vw,104px);letter-spacing:.5px}
+.title span{display:inline-block;color:#fff;-webkit-text-stroke:0;text-shadow:0 6px 0 var(--plum),0 0 0 #fff}
+.title .c1{color:#ff3d64}.title .c2{color:#3f9dff}.title .c3{color:#b04dff}.title .c4{color:#ff9f2e}.title .c5{color:#ff5ad0}.title .c6{color:#4fd65e}.title .c7{color:#17c3b2}
+.title span{paint-order:stroke fill;-webkit-text-stroke:6px #fff}
+.ribbon{display:inline-block;margin-top:14px;background:#ff5ad0;border:3px solid #fff;border-radius:999px;padding:6px 22px;font:800 clamp(16px,2.2vw,22px) "Baloo 2",sans-serif;letter-spacing:1px;box-shadow:0 6px 0 var(--plum)}
+.lead{font-size:clamp(17px,1.6vw,20px);font-weight:600;max-width:34ch;margin:22px 0 26px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:10px 22px;border-radius:16px;font:800 17px Nunito,sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.play{background:#ffd84a;color:var(--plum);box-shadow:0 6px 0 #c98a00}
+.btn.play svg{width:24px;height:24px}
+.btn.ghost{background:rgba(255,255,255,.18);color:#fff;border:2px solid rgba(255,255,255,.7)}
+.note{font-size:14px;opacity:.9;margin-top:12px}
+.stage{position:relative;display:grid;place-items:center;min-height:520px}
+.phone{position:relative;width:min(300px,78%);aspect-ratio:9/19;background:#1c0b19;border-radius:42px;padding:12px;box-shadow:0 30px 60px rgba(60,10,60,.45),inset 0 0 0 3px #3b1636;transform:rotate(-4deg);z-index:1}
+.phone img{width:100%;height:100%;object-fit:cover;border-radius:31px}
+.orb{position:absolute;border-radius:50%;box-shadow:inset -6px -8px 0 rgba(0,0,0,.18),0 6px 0 rgba(90,31,74,.35);border:3px solid rgba(255,255,255,.9);animation:float 6s ease-in-out infinite}
+.orb::after{content:"";position:absolute;left:20%;top:16%;width:34%;height:20%;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-30deg)}
+@keyframes float{50%{transform:translateY(-14px)}}
+@media (prefers-reduced-motion:reduce){.orb{animation:none}html{scroll-behavior:auto}}
+.band{padding:clamp(48px,7vw,96px) 0}
+.band h2{font-size:clamp(34px,4.5vw,50px);color:var(--plum)}
+.sub{color:var(--soft);max-width:60ch;margin:10px 0 0;font-size:18px}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.feat{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:22px 22px 20px;box-shadow:0 6px 0 var(--line)}
+.feat h3{font-size:23px;color:var(--plum);margin:12px 0 6px}
+.feat p{margin:0;color:var(--soft);font-size:16px}
+.dot{width:46px;height:46px;border-radius:50%;position:relative;box-shadow:inset -5px -6px 0 rgba(0,0,0,.16);border:3px solid #fff;outline:2px solid var(--line)}
+.dot::after{content:"";position:absolute;left:20%;top:15%;width:34%;height:22%;border-radius:50%;background:rgba(255,255,255,.85);transform:rotate(-30deg)}
+.shots{background:linear-gradient(180deg,#ffe3f1,#f6d9ff)}
+.rail{display:flex;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;padding:30px 4px 22px;margin-top:6px;scrollbar-width:thin}
+.rail figure{flex:none;width:min(250px,70vw);margin:0;scroll-snap-align:center}
+.rail img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:26px;border:6px solid #fff;box-shadow:0 14px 30px rgba(90,31,74,.22)}
+.rail figcaption{text-align:center;font-weight:800;color:var(--plum);margin-top:10px}
+.railnav{display:flex;gap:10px;justify-content:flex-end}
+.railnav button{width:48px;height:48px;border-radius:50%;border:2px solid var(--line);background:#fff;color:var(--plum);font:800 22px Nunito,sans-serif;cursor:pointer}
+.railhead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+.pip{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,64px);align-items:center}
+.pip svg{width:100%;max-width:360px;margin:0 auto;display:block}
+.faq{max-width:820px}
+details{background:#fff;border:2px solid var(--line);border-radius:18px;padding:4px 20px;margin:12px 0}
+summary{cursor:pointer;font-weight:800;color:var(--plum);padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";font-size:24px;line-height:1}details[open] summary::after{content:"–"}
+details p{margin:0 0 16px;color:var(--soft)}
+footer{background:var(--deep);color:#f6dcef;padding:40px 0;font-size:15px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px 28px;flex-wrap:wrap;align-items:center}
+footer a{color:#fff}
+footer ul{display:flex;gap:8px 22px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+@media (max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.herogrid,.pip{grid-template-columns:minmax(0,1fr)}.stage{min-height:440px}.nav ul{display:none}.hero .copy{text-align:center}.lead{margin-inline:auto}.cta{justify-content:center}}
+@media (max-width:560px){.feats{grid-template-columns:minmax(0,1fr)}.railnav{display:none}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav class="nav" aria-label="Main">
+      <a class="brand" href="/pip-pop"><img src="/pip-pop/img/icon-192.png" alt="" width="44" height="44">Pip Pop</a>
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#screens">Screenshots</a></li>
+        <li><a href="#pip">Meet Pip</a></li>
+        <li><a href="#faq">FAQ</a></li>
+      </ul>
+    </nav>
+    <div class="herogrid">
+      <div class="copy">
+        <h1 class="title" aria-label="Pip Pop!"><span class="c1">P</span><span class="c2">I</span><span class="c3">P</span> <span class="c4">P</span><span class="c5">O</span><span class="c6">P</span><span class="c7">!</span></h1>
+        <div class="ribbon">CANDY BUBBLE SHOOTER</div>
+        <p class="lead">Aim, shoot and pop sweet candy bubbles across an endless candy map. Drop whole clusters, blast combos and see how far your sugar rush goes.</p>
+        <div class="cta">
+          <span class="btn play" role="note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z"/></svg>
+            Coming soon to Google Play
+          </span>
+          <a class="btn ghost" href="#screens">See the game</a>
+        </div>
+        <p class="note">Free for Android · Plays offline · No sign-up</p>
+      </div>
+      <div class="stage" aria-hidden="true">
+        <div class="orb" style="width:74px;height:74px;background:#3f9dff;left:6%;top:12%"></div>
+        <div class="orb" style="width:56px;height:56px;background:#4fd65e;right:8%;top:6%;animation-delay:-2s"></div>
+        <div class="orb" style="width:44px;height:44px;background:#ffd84a;right:2%;top:46%;animation-delay:-4s"></div>
+        <div class="orb" style="width:62px;height:62px;background:#b04dff;left:2%;bottom:14%;animation-delay:-1s"></div>
+        <div class="orb" style="width:38px;height:38px;background:#ff3d64;right:14%;bottom:6%;animation-delay:-3s"></div>
+        <div class="phone"><img src="/pip-pop/img/03_aim.jpg" alt="" width="540" height="960"></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="band" id="features">
+    <div class="wrap">
+      <h2>Sweet features in every level</h2>
+      <p class="sub">A bubble shooter that's easy to pick up, with enough tricks to keep you popping for weeks.</p>
+      <div class="feats">
+        <article class="feat"><div class="dot" style="background:#ff3d64"></div><h3>An endless candy map</h3><p>Travel through Gumdrop Hills, Toffee Cove, Peppermint Bay, Marshmallow Peaks and new lands that never run out.</p></article>
+        <article class="feat"><div class="dot" style="background:#3f9dff"></div><h3>Aim with a preview</h3><p>A dotted trail shows every wall bounce and exactly where your candy will land, so every shot counts.</p></article>
+        <article class="feat"><div class="dot" style="background:#b04dff"></div><h3>Special candies</h3><p>Fizz Bombs, Sugar Zap lightning, Cherry Swarms, Rainbow Swirls and Sour Comets clear the board in style.</p></article>
+        <article class="feat"><div class="dot" style="background:#7b4a2b"></div><h3>Tricky blockers</h3><p>Spreading fudge, tough rock candy and frosted candies keep each level fresh.</p></article>
+        <article class="feat"><div class="dot" style="background:#ff9f2e"></div><h3>Goals and boosters</h3><p>Clear the board, free trapped candies or collect a colour, with the Taffy Mallet and Ceiling Lift for tough spots.</p></article>
+        <article class="feat"><div class="dot" style="background:#17c3b2"></div><h3>Daily treats and events</h3><p>Open a daily treat, finish missions and climb weekly events like the Gumdrop Gala for bonus rewards.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="band shots" id="screens">
+    <div class="wrap">
+      <div class="railhead">
+        <div>
+          <h2>Take a peek</h2>
+          <p class="sub">Real screens from the game.</p>
+        </div>
+        <div class="railnav"><button type="button" id="prev" aria-label="Previous screenshot">‹</button><button type="button" id="next" aria-label="Next screenshot">›</button></div>
+      </div>
+      <div class="rail" id="rail" tabindex="0" aria-label="Screenshots">
+        <figure><img src="/pip-pop/img/01_splash.jpg" alt="Pip Pop title screen with Pip the gumdrop" width="540" height="960" loading="lazy"><figcaption>Meet Pip</figcaption></figure>
+        <figure><img src="/pip-pop/img/02_map.jpg" alt="The candy map winding through Marshmallow Peaks" width="540" height="960" loading="lazy"><figcaption>An endless candy map</figcaption></figure>
+        <figure><img src="/pip-pop/img/03_aim.jpg" alt="Aiming a candy with the dotted trajectory preview" width="540" height="960" loading="lazy"><figcaption>See every shot</figcaption></figure>
+        <figure><img src="/pip-pop/img/04_level.jpg" alt="A level with a goal to collect peppermints" width="540" height="960" loading="lazy"><figcaption>Fresh goals each level</figcaption></figure>
+        <figure><img src="/pip-pop/img/05_event.jpg" alt="The Gumdrop Gala weekly event rewards" width="540" height="960" loading="lazy"><figcaption>Weekly events</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="pip">
+    <div class="wrap pip">
+      <svg viewBox="0 0 300 300" role="img" aria-label="Pip, a smiling mint-green gumdrop">
+        <defs><radialGradient id="glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd1ea"/><stop offset="1" stop-color="#ffd1ea" stop-opacity="0"/></radialGradient></defs>
+        <circle cx="150" cy="150" r="148" fill="url(#glow)"/>
+        <ellipse cx="150" cy="262" rx="70" ry="12" fill="#5a1f4a" opacity=".18"/>
+        <path d="M150 52c58 0 96 44 96 98 0 50-36 86-80 92l-16 18-16-18c-44-6-80-42-80-92 0-54 38-98 96-98z" fill="#3fbf9b"/>
+        <path d="M150 52c58 0 96 44 96 98 0 50-36 86-80 92l-16 18-16-18c-44-6-80-42-80-92 0-54 38-98 96-98z" fill="#5ad3ad" transform="translate(-6 -6) scale(.98)" transform-origin="150 150"/>
+        <ellipse cx="112" cy="92" rx="26" ry="14" fill="#fff" opacity=".7" transform="rotate(-30 112 92)"/>
+        <circle cx="122" cy="146" r="17" fill="#fff"/><circle cx="178" cy="146" r="17" fill="#fff"/>
+        <circle cx="126" cy="149" r="9" fill="#2b1226"/><circle cx="182" cy="149" r="9" fill="#2b1226"/>
+        <circle cx="129" cy="145" r="3" fill="#fff"/><circle cx="185" cy="145" r="3" fill="#fff"/>
+        <circle cx="98" cy="178" r="10" fill="#ff8fbf" opacity=".7"/><circle cx="202" cy="178" r="10" fill="#ff8fbf" opacity=".7"/>
+        <path d="M130 180q20 20 40 0" fill="none" stroke="#2b1226" stroke-width="6" stroke-linecap="round"/>
+        <g fill="#fff" opacity=".85"><circle cx="190" cy="100" r="4"/><circle cx="210" cy="120" r="3"/><circle cx="90" cy="200" r="3"/></g>
+      </svg>
+      <div>
+        <h2>Meet Pip, your gumdrop guide</h2>
+        <p class="sub">Pip bounces along beside you on the candy map, cheers your best shots and is always ready for one more level. Earn stars, unlock new lands and see how far the two of you can go.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="faq" style="padding-top:0">
+    <div class="wrap faq">
+      <h2>Questions</h2>
+      <details><summary>Is Pip Pop free?</summary><p>Yes. Pip Pop is free to play and is supported by ads. There are no in-app purchases.</p></details>
+      <details><summary>Do I need an account or internet?</summary><p>No account or sign-up is needed. You can play offline; an internet connection is only used to load ads and optional reward videos.</p></details>
+      <details><summary>Which devices can play it?</summary><p>Pip Pop is made for Android phones. It's coming soon to Google Play.</p></details>
+      <details><summary>Where is my progress saved?</summary><p>On your phone. Uninstalling the game or clearing its data removes your progress.</p></details>
+      <details><summary>How is my data handled?</summary><p>The game itself collects no personal information. Ads are provided by Google AdMob; see the <a href="/pip-pop/privacy">Privacy Policy</a> for details.</p></details>
+      <details><summary>How do I contact you?</summary><p>Email <a href="mailto:canihugyou80@gmail.com">canihugyou80@gmail.com</a> (address: canihugyou80@gmail.com).</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026 Pip Pop: Candy Bubble Shooter</div>
+    <ul>
+      <li><a href="/pip-pop/privacy">Privacy Policy</a></li>
+      <li><a href="/pip-pop/terms">Terms of Service</a></li>
+      <li><a href="mailto:canihugyou80@gmail.com">Contact</a></li>
+    </ul>
+  </div>
+</footer>
+
+<script>
+{
+  const rail = document.getElementById('rail');
+  const step = dir => {
+    const card = rail.querySelector('figure');
+    rail.scrollBy({left: dir * (card.getBoundingClientRect().width + 20), behavior: 'smooth'});
+  };
+  document.getElementById('prev').addEventListener('click', () => step(-1));
+  document.getElementById('next').addEventListener('click', () => step(1));
+  rail.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+  });
+}
+</script>
+</body>
+</html>
