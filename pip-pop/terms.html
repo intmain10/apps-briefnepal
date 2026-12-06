@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip Pop Terms of Service</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly but precise; a policy people can actually read.
+   IDEA: the game's candy wrapper: a glossy pink band, then plain readable text.
+   PICTURE: a row of glossy candy bubbles in the header band.
+   COLOUR and TYPE: candy pink #f2479d leads, plum ink #5a1f4a, white page; Baloo 2 + Nunito.
+   LAYOUT: band header, at-a-glance table, then numbered sections in one calm column. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a0d17);--ink:light-dark(#2b1226,#f6e9f2);--soft:light-dark(#6d4a64,#c9aec0);
+--pink:#f2479d;--plum:#5a1f4a;--line:light-dark(#f1dbe8,#3a2033);--card:light-dark(#fff5fa,#24121f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:radial-gradient(120% 140% at 50% 0%,#ffc2e6 0%,#f2479d 45%,#9b2aa8 85%,#5a1580 100%);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) clamp(24px,4vw,40px)}
+.wrap{max-width:760px;margin:0 auto}
+header .top{display:flex;gap:24px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1{font:800 clamp(32px,6vw,50px)/1.05 "Baloo 2",system-ui,sans-serif;margin:0;text-wrap:balance;text-shadow:0 3px 0 rgba(90,31,74,.45)}
+header p{margin:10px 0 0;font-weight:600;opacity:.95}
+.bubbles{width:min(260px,100%);height:90px;flex:none}
+main{padding:clamp(24px,4vw,48px) max(5vw,16px) 64px}
+h2{font:800 26px/1.15 "Baloo 2",system-ui,sans-serif;color:light-dark(var(--plum),#ffb3dc);margin:44px 0 10px}
+h3{font:700 18px/1.3 Nunito,sans-serif;margin:22px 0 6px}
+p,li{max-width:68ch}
+ul{padding-left:1.2em}li{margin:4px 0}
+a{color:light-dark(#c2186f,#ff8cc8);text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--pink);outline-offset:2px;border-radius:3px}
+.glance{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 18px;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+th{font-weight:700;color:var(--soft);font-size:14px}
+td:first-child{font-weight:700;width:34%}
+.muted{color:var(--soft);font-size:15px}
+.toc{display:flex;flex-wrap:wrap;gap:8px 16px;margin:18px 0 0;padding:0;list-style:none;font-size:15px}
+footer{border-top:1px solid var(--line);margin-top:48px;padding-top:18px}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;width:auto}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft);font-weight:600}.stack tr:last-child{border-bottom:0}.bubbles{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Pip Pop Terms of Service</h1>
+        <p>For the Android game Pip Pop: Candy Bubble Shooter</p>
+      </div>
+      <svg class="bubbles" viewBox="0 0 260 90" aria-hidden="true">
+        <defs>
+          <radialGradient id="g" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/></radialGradient>
+          <g id="b"><circle r="1" fill="currentColor"/><circle r="1" fill="url(#g)"/><circle r=".96" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".08"/><ellipse cx="-.35" cy="-.42" rx=".28" ry=".14" transform="rotate(-35 -.35 -.42)" fill="#fff" fill-opacity=".9"/></g>
+        </defs>
+        <use href="#b" transform="translate(34 52) scale(26)" color="#3f9dff"/>
+        <use href="#b" transform="translate(92 34) scale(22)" color="#4fd65e"/>
+        <use href="#b" transform="translate(140 60) scale(24)" color="#ff9f2e"/>
+        <use href="#b" transform="translate(190 32) scale(20)" color="#b04dff"/>
+        <use href="#b" transform="translate(232 58) scale(22)" color="#17c3b2"/>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="muted">Effective date: 6 December 2026</p>
+  <p><strong>In short:</strong> Pip Pop is free to play and paid for by ads. Have fun, don't cheat or copy the game, and know that coins and other in-game items have no real-money value. These terms sit alongside our <a href="/pip-pop/privacy">Privacy Policy</a>.</p>
+
+  <ul class="toc" aria-label="Sections">
+    <li><a href="#use">Using the game</a></li><li><a href="#items">In-game items</a></li><li><a href="#ads">Ads</a></li>
+    <li><a href="#warranty">No warranty</a></li><li><a href="#law">Governing law</a></li><li><a href="#contact">Contact</a></li>
+  </ul>
+
+  <h2>Agreement</h2>
+  <p>By downloading or playing Pip Pop: Candy Bubble Shooter ("the game"), you agree to these terms. If you don't agree, please uninstall the game. Pip Pop is intended for players aged 13 and over.</p>
+
+  <h2 id="use">Using the game</h2>
+  <p>We give you a personal, non-exclusive, non-transferable licence to install and play the game on Android devices you own or control, for your own non-commercial entertainment. You agree not to:</p>
+  <ul>
+    <li>copy, modify, decompile or reverse-engineer the game, except where the law allows it;</li>
+    <li>sell, rent or redistribute the game or its art, music or code;</li>
+    <li>use cheats, bots, modified versions or other tools to tamper with the game, its ads or its rewards;</li>
+    <li>interfere with ads, for example by generating fake views or taps.</li>
+  </ul>
+  <p>The game, including its name, characters, art, music and code, belongs to its developer and is protected by copyright and other laws. Google Play's own terms also apply to your download.</p>
+
+  <h2 id="items">Coins, boosters and other in-game items</h2>
+  <p>Coins, gems, boosters, stars and other items you earn in the game are part of the game only. They have no cash value, can't be exchanged for money or real goods, and can't be transferred or sold. We may change how items are earned, priced or used as the game is updated.</p>
+  <p>Your progress is saved only on your device. If you uninstall the game, clear its data or change phones, your progress and items may be lost, and we can't restore them.</p>
+
+  <h2 id="ads">Ads</h2>
+  <p>The game shows ads served by Google AdMob, including optional reward videos. Rewards are given only when an ad finishes as the ad service reports it; if an ad fails to load or play, no reward may be given. Ads are provided by third parties, and we aren't responsible for their content or for the products and websites they advertise. How ad data is handled is described in our <a href="/pip-pop/privacy">Privacy Policy</a>.</p>
+
+  <h2>Updates and availability</h2>
+  <p>We may update, change or stop offering the game, or any part of it, at any time, for example to fix problems, add levels or features, or meet legal requirements. Some updates may be needed to keep playing.</p>
+
+  <h2 id="warranty">No warranty</h2>
+  <p>The game is provided "as is" and "as available", without warranties of any kind, to the extent the law allows. We don't promise that it will be error-free, uninterrupted or compatible with every device.</p>
+
+  <h2>Limitation of liability</h2>
+  <p>To the extent the law allows, the developer is not liable for indirect, incidental or consequential losses, or for loss of game progress or in-game items, arising from your use of the game. Nothing in these terms limits rights you have under consumer protection laws that can't be excluded where you live.</p>
+
+  <h2 id="law">Governing law</h2>
+  <p>These terms are governed by the laws of Nepal, without affecting any mandatory consumer protection rights you have in the country where you live.</p>
+
+  <h2>Changes to these terms</h2>
+  <p>We may update these terms from time to time. When we do, we'll change the effective date above. Continuing to play after a change means you accept the updated terms.</p>
+
+  <h2 id="contact">Contact</h2>
+  <p>Questions about these terms: email <a href="mailto:canihugyou80@gmail.com">canihugyou80@gmail.com</a> (address: canihugyou80@gmail.com).</p>
+
+  <footer class="muted">Pip Pop: Candy Bubble Shooter · package com.pippop.candybubble · <a href="/pip-pop/privacy">Privacy Policy</a></footer>
+</main>
+</body>
+</html>

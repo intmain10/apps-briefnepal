@@ -68,6 +68,8 @@ ErrorDocument 404 /404.php
     # Pip Pop (Android game) privacy policy — static page, linked from Google Play
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^pip-pop/privacy/?$ pip-pop/privacy.html [L]
+    RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
+    RewriteRule ^pip-pop/terms/?$ pip-pop/terms.html [L]
     # Stray /cardly/* on the Cardly domain → short form
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^cardly/(.*)$ https://cardly.briefnepal.com/$1 [R=301,L]
