@@ -75,6 +75,27 @@ test('the QR code in an export scans to the card link', async ({ page }) => {
   expect(codes).toEqual(Array(2).fill('https://cardly.briefnepal.com/aarati-gurung?src=qr'));
 });
 
+test('cards with a photo gallery export without hanging, gallery included', async ({ page }) => {
+  // Gallery photos are lazy-loaded; in the hidden export stage they are never
+  // in view, which once made the export wait forever.
+  const result = await page.evaluate(async (CARD) => {
+    const card = Object.assign({}, CARD, {
+      template: 'developer',
+      gallery: ['/assets/images/cardly-hero-1.jpg', '/assets/images/cardly-hero-2.jpg', '/assets/images/cardly-hero-3.jpg'],
+    });
+    const warnings = [];
+    const ow = console.warn;
+    console.warn = (...a) => { warnings.push(String(a[0])); ow(...a); };
+    const t0 = performance.now();
+    const c = await window.CardlyExport.renderCanvas(card, { themePreset: 'developer' }, 'mobile_9_16', 'front');
+    console.warn = ow;
+    return { size: [c.width, c.height], ms: performance.now() - t0, warnings };
+  }, CARD);
+  expect(result.size).toEqual([1080, 1920]);
+  expect(result.ms).toBeLessThan(8000);
+  expect(result.warnings.filter((w) => w.includes('basic renderer'))).toEqual([]);
+});
+
 test('custom sizes still export with the basic renderer', async ({ page }) => {
   const size = await page.evaluate(async (CARD) => {
     const c = await window.CardlyExport.renderCanvas(CARD, {}, 'custom', 'front', { customWidth: 1200, customHeight: 800 });

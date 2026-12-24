@@ -1084,7 +1084,9 @@
     let abs;
     try { abs = new URL(url, document.baseURI).href; } catch (e) { return Promise.resolve(''); }
     if (!dataUrlCache.has(abs)) {
-      dataUrlCache.set(abs, fetch(abs, { mode: 'cors', credentials: 'same-origin' })
+      const ctl = window.AbortController ? new AbortController() : null;
+      if (ctl) setTimeout(() => ctl.abort(), 8000);
+      dataUrlCache.set(abs, fetch(abs, { mode: 'cors', credentials: 'same-origin', signal: ctl ? ctl.signal : undefined })
         .then(r => (r.ok ? r.blob() : Promise.reject(new Error('HTTP ' + r.status))))
         .then(blob => new Promise((resolve, reject) => {
           const fr = new FileReader();
@@ -1200,12 +1202,25 @@
     return iframe;
   }
 
+  // Resolve after `ms` even if `promise` never settles.
+  function within(promise, ms) {
+    return Promise.race([promise, new Promise(res => setTimeout(res, ms))]);
+  }
+
   async function settle(doc, root) {
-    await Promise.all(Array.from(root.querySelectorAll('img')).map(img => (
+    // Lazy pictures never load in the hidden stage (it is never in view), so
+    // load everything now, and never wait on one picture for long.
+    root.querySelectorAll('img[loading="lazy"]').forEach(img => {
+      img.setAttribute('loading', 'eager');
+      const src = img.getAttribute('src');
+      if (src && !img.complete) { img.removeAttribute('src'); img.setAttribute('src', src); }
+    });
+    await within(Promise.all(Array.from(root.querySelectorAll('img')).map(img => (
       img.complete ? Promise.resolve() : new Promise(res => { img.onload = img.onerror = res; })
-    )));
-    try { await doc.fonts.ready; } catch (e) {}
-    await new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res)));
+    ))), 4000);
+    try { await within(doc.fonts.ready, 3000); } catch (e) {}
+    // Two frames for layout; a timer covers background tabs, where frames pause.
+    await within(new Promise(res => requestAnimationFrame(() => requestAnimationFrame(res))), 100);
   }
 
   function overflows(frame) {
@@ -1287,6 +1302,7 @@
       img.decoding = 'sync';
       img.onload = () => resolve(img);
       img.onerror = () => reject(new Error('export image failed to load'));
+      setTimeout(() => reject(new Error('export image timed out')), 10000);
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
   }
@@ -1347,7 +1363,9 @@
   async function renderCanvas(rawCard, rawLayout, dimKey, face, customOpts) {
     if (dimKey !== 'custom' && !(customOpts && customOpts.classicRenderer)) {
       try {
-        return await renderDesignCanvas(rawCard, rawLayout, dimKey, face);
+        // A stuck download or decode must never leave the export hanging.
+        const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('design export timed out')), 20000));
+        return await Promise.race([renderDesignCanvas(rawCard, rawLayout, dimKey, face), timeout]);
       } catch (e) {
         if (window.console) console.warn('Cardly export: using the basic renderer.', e);
       }
