@@ -65,6 +65,9 @@ ErrorDocument 404 /404.php
     # Public people directory
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^(discover|people|directory|explore)/?$ cardly-discover.php [L,QSA]
+    # Pip Pop (Android game): AdMob checks this file to verify the app
+    RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
+    RewriteRule ^app-ads\.txt$ pip-pop/app-ads.txt [L]
     # Pip Pop (Android game) website — static pages in pip-pop/
     RewriteCond %{HTTP_HOST} ^cardly\.briefnepal\.com$ [NC]
     RewriteRule ^pip-pop/?$ pip-pop/index.html [L]
