@@ -89,6 +89,19 @@ footer a{color:#fff}
 footer ul{display:flex;gap:8px 22px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 @media (max-width:900px){.feats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){.herogrid,.pip{grid-template-columns:minmax(0,1fr)}.stage{min-height:440px}.nav ul{display:none}.hero .copy{text-align:center}.lead{margin-inline:auto}.cta{justify-content:center}}
+.invite{background:var(--card);color:var(--ink);border:4px solid #ffd84a;border-radius:28px;padding:22px 24px;margin:22px 0 0;max-width:460px;box-shadow:0 8px 0 var(--plum)}
+.invite h2{color:var(--plum);font-size:clamp(28px,4vw,38px);overflow-wrap:anywhere}
+.invite p{margin:8px 0 16px;color:var(--soft)}
+.invite .btn{width:100%;justify-content:center}
+.invite .btn+.btn{margin-top:14px}
+.invite .store{background:#fff;color:var(--plum);border:2px solid var(--plum)}
+.coderow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:18px;padding:8px 8px 8px 16px;border:2px dashed var(--pink);border-radius:16px;background:var(--bg)}
+.coderow output{font:800 clamp(20px,5.6vw,26px) "Baloo 2",sans-serif;color:var(--plum);letter-spacing:1px;white-space:nowrap;user-select:all}
+.coderow button{min-height:44px;padding:6px 16px;border-radius:12px;border:0;background:var(--plum);color:#fff;font:800 15px Nunito,sans-serif;cursor:pointer}
+.invite .hint{font-size:14px;margin:12px 0 0}
+[hidden]{display:none!important}
+.invited .ribbon,.invited .lead,.invited .copy>.cta,.invited .copy>.note{display:none}
+@media (max-width:760px){.invite{margin-inline:auto}.invited .title{font-size:52px}.invited .herogrid{padding-top:0}}
 @media (max-width:560px){.feats{grid-template-columns:minmax(0,1fr)}.railnav{display:none}}
 </style>
 </head>
@@ -108,12 +121,22 @@ footer ul{display:flex;gap:8px 22px;list-style:none;margin:0;padding:0;flex-wrap
       <div class="copy">
         <h1 class="title" aria-label="Pip Pop!"><span class="c1">P</span><span class="c2">I</span><span class="c3">P</span> <span class="c4">P</span><span class="c5">O</span><span class="c6">P</span><span class="c7">!</span></h1>
         <div class="ribbon">CANDY BUBBLE SHOOTER</div>
+        <div class="invite" id="invite" hidden>
+          <h2 id="inviteTitle">A friend challenged you!</h2>
+          <p id="inviteText">Play the same Daily Challenge board and beat their score.</p>
+          <div id="inviteActions">
+            <a class="btn play" id="openGame" href="#">Open in Pip Pop</a>
+            <a class="btn store" href="https://play.google.com/store/apps/details?id=com.pippop.candybubble">Install from Google Play</a>
+            <div class="coderow"><output id="code"></output><button type="button" id="copyCode">Copy code</button></div>
+            <p class="hint" id="inviteHint">Just installed or updated? On the Pip Pop map, tap <strong>Enter code</strong> and type this code.</p>
+          </div>
+        </div>
         <p class="lead">Aim, shoot and pop sweet candy bubbles across an endless candy map. Drop whole clusters, blast combos and see how far your sugar rush goes.</p>
         <div class="cta">
-          <span class="btn play" role="note">
+          <a class="btn play" href="https://play.google.com/store/apps/details?id=com.pippop.candybubble">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 3.5v17a1 1 0 0 0 1.5.86l14-8.5a1 1 0 0 0 0-1.72l-14-8.5A1 1 0 0 0 5 3.5z"/></svg>
-            Coming soon to Google Play
-          </span>
+            Get it on Google Play
+          </a>
           <a class="btn ghost" href="#screens">See the game</a>
         </div>
         <p class="note">Free for Android · Plays offline · No sign-up</p>
@@ -193,7 +216,7 @@ footer ul{display:flex;gap:8px 22px;list-style:none;margin:0;padding:0;flex-wrap
       <h2>Questions</h2>
       <details><summary>Is Pip Pop free?</summary><p>Yes. Pip Pop is free to play and is supported by ads. There are no in-app purchases.</p></details>
       <details><summary>Do I need an account or internet?</summary><p>No account or sign-up is needed. You can play offline; an internet connection is only used to load ads and optional reward videos.</p></details>
-      <details><summary>Which devices can play it?</summary><p>Pip Pop is made for Android phones. It's coming soon to Google Play.</p></details>
+      <details><summary>Which devices can play it?</summary><p>Pip Pop is made for Android phones. You can <a href="https://play.google.com/store/apps/details?id=com.pippop.candybubble">get it on Google Play</a>.</p></details>
       <details><summary>Where is my progress saved?</summary><p>On your phone. Uninstalling the game or clearing its data removes your progress.</p></details>
       <details><summary>How is my data handled?</summary><p>The game itself collects no personal information. Ads are provided by Google AdMob; see the <a href="/pip-pop/privacy">Privacy Policy</a> for details.</p></details>
       <details><summary>How do I contact you?</summary><p>Email <a href="mailto:canihugyou80@gmail.com">canihugyou80@gmail.com</a> (address: canihugyou80@gmail.com).</p></details>
@@ -213,6 +236,65 @@ footer ul{display:flex;gap:8px 22px;list-style:none;margin:0;padding:0;flex-wrap
 </footer>
 
 <script>
+// Friend invites: /pip-pop/index.html?c=XXXXX-XXXXX. Same format as the game's
+// challenge/challenge_code.gd: version 4 bits, day 14, score 18, checksum 14.
+{
+  const raw = new URLSearchParams(location.search).get('c');
+  const read = text => {
+    const plain = text.toUpperCase().replace(/[-\s]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (!/^[0-9A-HJKMNP-TV-Z]{10}$/.test(plain)) return null;
+    let bits = 0n;
+    for (const letter of plain) bits = bits << 5n | BigInt('0123456789ABCDEFGHJKMNPQRSTVWXYZ'.indexOf(letter));
+    const body = bits >> 14n;
+    let sum = 5381;
+    for (const letter of 'pip-pop-challenge-' + body) sum = (Math.imul(sum, 33) + letter.charCodeAt(0)) >>> 0;
+    if ((sum & 0x3FFF) !== Number(bits & 0x3FFFn)) return null;
+    return {
+      code: plain.slice(0, 5) + '-' + plain.slice(5),
+      version: Number(body >> 32n),
+      date: new Date(Date.UTC(2026, 0, 1 + Number(body >> 18n & 0x3FFFn))),
+      score: Number(body & 0x3FFFFn)
+    };
+  };
+  if (raw !== null) {
+    const el = id => document.getElementById(id);
+    const invite = read(raw);
+    document.body.classList.add('invited');
+    el('invite').hidden = false;
+    if (!invite) {
+      document.body.classList.remove('invited');
+      el('inviteTitle').textContent = 'This invite link is broken';
+      el('inviteText').textContent = 'Part of the code is missing or mistyped. Ask your friend to send it again.';
+      el('inviteActions').hidden = true;
+    } else {
+      // Newer rules may count scores differently, so only version 1 shows one.
+      if (invite.version === 1) {
+        const day = invite.date.toLocaleDateString('en-GB', {day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC'});
+        el('inviteTitle').textContent = 'Can you beat ' + invite.score + '?';
+        el('inviteText').textContent = 'A friend scored ' + invite.score + ' in the Daily Challenge for ' + day + '. Play the same board!';
+      }
+      el('code').textContent = invite.code;
+      const store = 'https://play.google.com/store/apps/details?id=com.pippop.candybubble';
+      if (/Android/i.test(navigator.userAgent)) {
+        // Opens the game; without it (or with an old version), Google Play.
+        el('openGame').href = 'intent://challenge?c=' + invite.code + '#Intent;scheme=pippop;package=com.pippop.candybubble;S.browser_fallback_url=' + encodeURIComponent(store) + ';end';
+      } else {
+        el('openGame').hidden = true;
+        el('inviteHint').textContent = 'Pip Pop is for Android phones. Open this link on one, or type the code on the game’s map.';
+      }
+      el('copyCode').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(invite.code);
+          el('copyCode').textContent = 'Copied!';
+        } catch {
+          getSelection().selectAllChildren(el('code'));
+          el('copyCode').textContent = 'Selected';
+        }
+        setTimeout(() => { el('copyCode').textContent = 'Copy code'; }, 1800);
+      });
+    }
+  }
+}
 {
   const rail = document.getElementById('rail');
   const step = dir => {
